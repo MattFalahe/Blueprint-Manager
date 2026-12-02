@@ -24,6 +24,12 @@ class BlueprintManagerServiceProvider extends AbstractSeatPlugin
         // Optional Manager Core integration (capabilities for cross-plugin
         // reads). class_exists-guarded so Blueprint Manager runs standalone.
         $this->registerPluginBridgeCapabilities();
+
+        // Tells Manager Core which build runs here, in every process. Guarded
+        // on Ecosystem itself, which a Manager Core older than 1.2.1 lacks.
+        if (class_exists(\ManagerCore\Ecosystem::class)) {
+            \ManagerCore\Ecosystem::announce('blueprint-manager');
+        }
     }
 
     /**

@@ -5,6 +5,14 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
+## Version 2.0.1 (*in preparation*)
+
+**Backwards compatible.** No migration.
+
+### 🔗 Manager Core
+
+- **Blueprint Manager announces itself to Manager Core.** With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Blueprint Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
+
 ## Version 2.0.0 (*June 2026*): The Ecosystem Era
 
 Blueprint Manager grows up. It still does everything it always did, fully standalone, but it now plugs into the wider plugin suite through **Manager Core**: it publishes its request lifecycle and exposes request stats so other plugins (starting with **HR Manager**) can build on them. This release also brings cross-corporation library sharing, the design-system refresh, the security and correctness hardening, and a new Version Status card.
