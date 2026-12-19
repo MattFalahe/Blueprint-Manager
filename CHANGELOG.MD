@@ -13,6 +13,10 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 - **Blueprint Manager announces itself to Manager Core.** With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Blueprint Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
 
+### 🐛 Fixed
+
+- **Dialogs can't open behind their own backdrop.** With a custom theme that gives the page content a layer of its own, a dialog came up dimmed and took no clicks. Every dialog in the library, requests, settings and statistics now opens above the page. On the themes SeAT ships, nothing looks different.
+
 ### 📖 Help
 
 - **Help says how to support my work.** I'm an EVE Online Partner, and the Overview has my creator code for the EVE Online store.

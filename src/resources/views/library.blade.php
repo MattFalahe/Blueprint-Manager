@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.blueprint_library'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=4">
 @endpush
 
 
@@ -103,7 +103,7 @@
 </div>
 
 {{-- Blueprint Details Modal --}}
-<div class="modal fade" id="blueprintDetailsModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="blueprintDetailsModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -136,6 +136,15 @@
 @push('javascript')
 <script>
 $(document).ready(function() {
+    // Bootstrap puts the backdrop on <body>; a dialog left inside SeAT's
+    // content wrapper can end up under it and take no clicks. Each dialog
+    // carries the wrapper class itself, so its styles survive the move.
+    $('.blueprint-manager-wrapper .modal').on('show.bs.modal', function() {
+        if (!$(this).parent().is('body')) {
+            $(this).appendTo('body');
+        }
+    });
+
     let blueprintsTable;
     let selectedCorporationId = null;
     let selectedCategory = null;

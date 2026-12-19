@@ -2386,8 +2386,7 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
    selector below (.success-box .text-muted) beats it on specificity
    so muted-but-still-readable copy stays legible inside boxes too.
 
-   Mirrors SM commit 4108ce8 / MM c4f2359+cca8709. See
-   `feedback_help_docs_visual_design.md` in project memory. */
+   Mirrors SM commit 4108ce8 / MM c4f2359+cca8709. */
 .info-box h3, .info-box h4, .info-box h5,
 .warning-box h3, .warning-box h4, .warning-box h5,
 .success-box h3, .success-box h4, .success-box h5,

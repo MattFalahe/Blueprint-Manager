@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::help.help_documentation'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=4">
 <style>
     /* "What's new" — green-accented, list form. Scoped + !important so a
        custom SeAT theme can't wash out the green or the text contrast. */

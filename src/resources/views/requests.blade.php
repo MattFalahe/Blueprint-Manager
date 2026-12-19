@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.requests'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=4">
 @endpush
 
 
@@ -154,7 +154,7 @@
 </div>
 
 {{-- New Request Modal --}}
-<div class="modal fade" id="newRequestModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="newRequestModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -231,7 +231,7 @@
 </div>
 
 {{-- Request Details Modal --}}
-<div class="modal fade" id="requestDetailsModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="requestDetailsModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -253,7 +253,7 @@
 </div>
 
 {{-- Approve Modal --}}
-<div class="modal fade" id="approveModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="approveModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -285,7 +285,7 @@
 </div>
 
 {{-- Reject Modal --}}
-<div class="modal fade" id="rejectModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="rejectModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -316,7 +316,7 @@
 </div>
 
 {{-- Fulfill Modal --}}
-<div class="modal fade" id="fulfillModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="fulfillModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -348,7 +348,7 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="deleteModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -384,6 +384,15 @@
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
 <script>
 $(document).ready(function() {
+    // Bootstrap puts the backdrop on <body>; a dialog left inside SeAT's
+    // content wrapper can end up under it and take no clicks. Each dialog
+    // carries the wrapper class itself, so its styles survive the move.
+    $('.blueprint-manager-wrapper .modal').on('show.bs.modal', function() {
+        if (!$(this).parent().is('body')) {
+            $(this).appendTo('body');
+        }
+    });
+
     let myRequestsTable;
     let manageRequestsTable;
 

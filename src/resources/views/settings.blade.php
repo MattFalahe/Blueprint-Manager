@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=4">
 @endpush
 
 
@@ -292,7 +292,7 @@
 </div>
 
 {{-- Add Configuration Modal --}}
-<div class="modal fade" id="addConfigModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="addConfigModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -361,7 +361,7 @@
 </div>
 
 {{-- Edit Configuration Modal --}}
-<div class="modal fade" id="editConfigModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="editConfigModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -419,7 +419,7 @@
 </div>
 
 {{-- Delete Confirmation Modal --}}
-<div class="modal fade" id="deleteConfigModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="deleteConfigModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -443,7 +443,7 @@
 </div>
 
 {{-- Detect Containers Modal --}}
-<div class="modal fade" id="detectContainersModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="detectContainersModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -463,7 +463,7 @@
 </div>
 
 {{-- Add/Edit Webhook Modal --}}
-<div class="modal fade" id="webhookModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="webhookModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -626,7 +626,7 @@
 </div>
 
 {{-- Delete Webhook Modal --}}
-<div class="modal fade" id="deleteWebhookModal" tabindex="-1" role="dialog">
+<div class="modal fade blueprint-manager-wrapper" id="deleteWebhookModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -656,6 +656,15 @@
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
 <script>
 $(document).ready(function() {
+    // Bootstrap puts the backdrop on <body>; a dialog left inside SeAT's
+    // content wrapper can end up under it and take no clicks. Each dialog
+    // carries the wrapper class itself, so its styles survive the move.
+    $('.blueprint-manager-wrapper .modal').on('show.bs.modal', function() {
+        if (!$(this).parent().is('body')) {
+            $(this).appendTo('body');
+        }
+    });
+
     let configurationsTable;
     let selectedCorporationId = null;
     let divisionNames = {}; // Track loaded division names
