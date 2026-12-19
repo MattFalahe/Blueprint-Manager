@@ -102,6 +102,8 @@
                 </div>
             </div>
 
+            @include('blueprint-manager::help.partials.partner-card')
+
             {{-- Version Status — installed vs latest on Packagist. VersionChecker
                  handles caching, fallbacks, dev-branch awareness; the badge
                  colour/label keys off the resolved status. --}}
