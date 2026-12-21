@@ -175,6 +175,7 @@ Configure in SeAT's role management:
 - **Email**: mattfalahe@gmail.com
 - **Source**: [GitHub Repository](https://github.com/MattFalahe/blueprint-manager)
 - **Changelog**: [CHANGELOG.MD](CHANGELOG.MD)
+- **Support my work**: I'm an EVE Online Partner. If you buy something in the [EVE Online store](https://store.eveonline.com/), enter my creator code `MATTFALAHE` at checkout. It costs you nothing extra and supports my plugins.
 
 ## Contributing
 

@@ -19,7 +19,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ### 📖 Help
 
-- **Help says how to support my work.** I'm an EVE Online Partner, and the Overview has my creator code for the EVE Online store.
+- **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
 
 ## Version 2.0.0 (*June 2026*): The Ecosystem Era
 
