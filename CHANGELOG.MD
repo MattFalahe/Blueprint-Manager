@@ -5,7 +5,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
-## Version 2.0.1 (*in preparation*)
+## Version 3.0.0 (*in preparation*)
 
 **Backwards compatible.** No migration.
 
