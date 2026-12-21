@@ -27,7 +27,9 @@
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
         <i class="fas fa-exclamation-triangle"></i>
         <strong>Error:</strong> {{ session('error') ?? $error }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
     </div>
     @endif
     
@@ -37,7 +39,9 @@
         <i class="fas fa-exclamation-circle"></i>
         <strong>No Corporations Found:</strong> No corporations are available or you don't have access to any corporations.
         Please contact your administrator.
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
     </div>
     @endif
     
@@ -200,7 +204,9 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="characterDetailModalTitle">Character Request History</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
             </div>
             <div class="modal-body">
                 <div class="stats-table">

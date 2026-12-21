@@ -14,6 +14,8 @@
 @section('full')
 <div class="blueprint-manager-wrapper">
 
+<div id="alertContainer" style="position: fixed; top: 60px; right: 20px; z-index: 9999; width: 400px; max-width: 90vw;"></div>
+
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
@@ -289,6 +291,7 @@
             </div>
 
     </div>
+</div>
 </div>
 
 {{-- Add Configuration Modal --}}
@@ -623,6 +626,10 @@
             </form>
         </div>
     </div>
+    {{-- select2 lists open in here. It scrolls with the dialog, so a list stays
+         by its box, and it sits outside .modal-content, so the dialog's form
+         styles don't reach the list. --}}
+    <div class="bp-dropdown-holder" style="position: relative;"></div>
 </div>
 
 {{-- Delete Webhook Modal --}}
@@ -721,7 +728,9 @@ $(document).ready(function() {
         return {
             theme: 'bootstrap-5',
             width: '100%',
-            dropdownParent: $('#webhookModal'),
+            // Not the dialog itself: the dialog is what scrolls, and select2
+            // leaves that scroll out when it places the list.
+            dropdownParent: $('#webhookModal .bp-dropdown-holder'),
             placeholder: $el.data('placeholder') || 'No role (no ping)',
             allowClear: true,
             tags: true, // allow a raw role ID for roles not in the registry
@@ -1265,26 +1274,30 @@ $(document).ready(function() {
     // Quick add config from detect modal
     $(document).on('click', '.quick-add-config', function() {
         const containerName = $(this).data('container');
-        $('#detectContainersModal').modal('hide');
-        
-        // Pre-fill add modal
-        $('#add_corporation_id').val(selectedCorporationId);
-        $('#add_container_name').val(containerName);
-        $('#addConfigModal').modal('show');
+
+        // Open Add Config only once Detect has finished closing: closing
+        // takes modal-open off the body, and Add Config would lose its scroll.
+        $('#detectContainersModal').one('hidden.bs.modal', function() {
+            $('#add_corporation_id').val(selectedCorporationId);
+            $('#add_container_name').val(containerName);
+            $('#addConfigModal').modal('show');
+        }).modal('hide');
     });
 
-    // Helper function to show alerts
+    // Messages sit above the page, so they show on whichever tab is open and
+    // over an open dialog.
     function showAlert(type, message) {
+        $('#alertContainer .alert').remove();
         const alert = $('<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
             '<i class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-triangle') + '"></i> ' +
-            message +
+            '<span style="white-space: pre-line;">' + escapeHtml(message) + '</span>' +
             '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
             '<span aria-hidden="true">&times;</span>' +
             '</button>' +
             '</div>');
-        
-        $('.container-fluid').prepend(alert);
-        
+
+        $('#alertContainer').append(alert);
+
         // Auto-dismiss after 5 seconds
         setTimeout(function() {
             alert.fadeOut(function() {
@@ -1317,7 +1330,7 @@ $(document).ready(function() {
             },
             error: function(xhr) {
                 console.error('Failed to load webhooks:', xhr);
-                showAlert('danger', 'Failed to load webhooks', 'webhookAlert');
+                showAlert('danger', 'Failed to load webhooks');
             }
         });
     }
@@ -1440,14 +1453,14 @@ $(document).ready(function() {
             success: function(response) {
                 if (response.success) {
                     $('#deleteWebhookModal').modal('hide');
-                    showAlert('success', response.message, 'webhookAlert');
+                    showAlert('success', response.message);
                     loadWebhooks();
                 } else {
-                    showAlert('danger', response.message, 'webhookAlert');
+                    showAlert('danger', response.message);
                 }
             },
             error: function(xhr) {
-                showAlert('danger', 'Failed to delete webhook: ' + (xhr.responseJSON?.message || 'Unknown error'), 'webhookAlert');
+                showAlert('danger', 'Failed to delete webhook: ' + (xhr.responseJSON?.message || 'Unknown error'));
             }
         });
     });
@@ -1457,7 +1470,7 @@ $(document).ready(function() {
         const webhookUrl = $('#webhook_url').val();
         
         if (!webhookUrl) {
-            showAlert('warning', 'Please enter a webhook URL first', 'webhookAlert');
+            showAlert('warning', 'Please enter a webhook URL first');
             return;
         }
 
@@ -1475,13 +1488,13 @@ $(document).ready(function() {
             },
             success: function(response) {
                 if (response.success) {
-                    showAlert('success', response.message, 'webhookAlert');
+                    showAlert('success', response.message);
                 } else {
-                    showAlert('danger', response.message, 'webhookAlert');
+                    showAlert('danger', response.message);
                 }
             },
             error: function(xhr) {
-                showAlert('danger', 'Test failed: ' + (xhr.responseJSON?.message || 'Unknown error'), 'webhookAlert');
+                showAlert('danger', 'Test failed: ' + (xhr.responseJSON?.message || 'Unknown error'));
             },
             complete: function() {
                 btn.prop('disabled', false).html('<i class="fas fa-vial"></i> {{ trans("blueprint-manager::common.test_webhook") }}');
@@ -1529,21 +1542,21 @@ $(document).ready(function() {
             success: function(response) {
                 if (response.success) {
                     $('#webhookModal').modal('hide');
-                    showAlert('success', response.message, 'webhookAlert');
+                    showAlert('success', response.message);
                     loadWebhooks();
                 } else {
-                    showAlert('danger', response.message, 'webhookAlert');
+                    showAlert('danger', response.message);
                 }
             },
             error: function(xhr) {
                 if (xhr.status === 422 && xhr.responseJSON.errors) {
-                    let errorMsg = 'Validation errors:<br>';
+                    let errorMsg = 'Validation errors:';
                     Object.values(xhr.responseJSON.errors).forEach(function(errors) {
-                        errorMsg += '- ' + errors.join('<br>- ') + '<br>';
+                        errorMsg += '\n- ' + errors.join('\n- ');
                     });
-                    showAlert('danger', errorMsg, 'webhookAlert');
+                    showAlert('danger', errorMsg);
                 } else {
-                    showAlert('danger', 'Failed to save webhook: ' + (xhr.responseJSON?.message || 'Unknown error'), 'webhookAlert');
+                    showAlert('danger', 'Failed to save webhook: ' + (xhr.responseJSON?.message || 'Unknown error'));
                 }
             }
         });
@@ -1564,30 +1577,6 @@ $(document).ready(function() {
         loadWebhooks();
     }
 
-    // Helper function for showing alerts in webhook tab
-    function showAlert(type, message, containerId) {
-        const alertHtml = `
-            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                ${message}
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        `;
-        
-        // Remove existing alerts
-        $(`#${containerId}`).remove();
-        
-        // Add new alert
-        const container = $('<div>').attr('id', containerId);
-        container.html(alertHtml);
-        $('#webhookConfig .settings-section').prepend(container);
-        
-        // Auto-dismiss after 5 seconds
-        setTimeout(function() {
-            $(`#${containerId} .alert`).alert('close');
-        }, 5000);
-    }
 });
 
 </script>

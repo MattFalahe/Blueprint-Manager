@@ -228,6 +228,10 @@
             </form>
         </div>
     </div>
+    {{-- select2 lists open in here. It scrolls with the dialog, so a list stays
+         by its box, and it sits outside .modal-content, so the dialog's form
+         styles don't reach the list. --}}
+    <div class="bp-dropdown-holder" style="position: relative;"></div>
 </div>
 
 {{-- Request Details Modal --}}
@@ -622,7 +626,9 @@ $(document).ready(function() {
                         // Initialize Select2
                         blueprintSelect.select2({
                             theme: 'bootstrap-5',
-                            dropdownParent: $('#newRequestModal'),
+                            // Not the dialog itself: the dialog is what scrolls, and
+                            // select2 leaves that scroll out when it places the list.
+                            dropdownParent: $('#newRequestModal .bp-dropdown-holder'),
                             placeholder: 'Search blueprints...',
                             width: '100%'
                         });
@@ -947,7 +953,9 @@ $(document).ready(function() {
         const alert = $('<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
             '<i class="fas fa-' + (iconMap[type] || 'info-circle') + '"></i>' +
             '<span>' + escapeHtml(message) + '</span>' +
-            '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+            '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
+            '<span aria-hidden="true">&times;</span>' +
+            '</button>' +
             '</div>');
         
         $('#alertContainer').append(alert);

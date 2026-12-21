@@ -16,6 +16,10 @@ Each version entry lists key changes for easier reference and upgrade planning.
 ### 🐛 Fixed
 
 - **Dialogs can't open behind their own backdrop.** With a custom theme that gives the page content a layer of its own, a dialog came up dimmed and took no clicks. Every dialog in the library, requests, settings and statistics now opens above the page. On the themes SeAT ships, nothing looks different.
+- **Settings tells you what happened.** Adding, editing or deleting a container configuration, saving the hangar filter and Detect Containers all put their message on the Webhooks tab, out of sight, so a refused change looked like nothing happened. Messages now show at the top right of the page, over an open dialog too, like on the requests page.
+- **Dropdown lists open next to their box.** Once the webhook dialog or the new request dialog had scrolled, a role or blueprint list opened a long way from the box you clicked.
+- **The X closes Request History.** On the Statistics page it did nothing, and neither did the X on alerts there and on the requests page.
+- **Add Config from Detect Containers scrolls.** It opened while Detect Containers was still closing, so the page behind scrolled instead of the dialog, and on a small screen Save could end up out of reach.
 
 ### 📖 Help
 
