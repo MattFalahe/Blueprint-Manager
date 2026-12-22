@@ -22,31 +22,19 @@ class BlueprintDetectionSettings extends Model
     ];
 
     /**
-     * Get settings for a corporation, or create default
+     * Get the divisions someone saved in Settings, or null when nobody has.
+     *
+     * Never fall back to every division: the library shows what is in them, and
+     * must not open hangars nobody chose to share.
      *
      * @param int $corporationId
-     * @return BlueprintDetectionSettings
+     * @return array|null
      */
-    public static function getOrCreateDefault(int $corporationId): self
+    public static function pickedDivisions(int $corporationId): ?array
     {
         $settings = self::find($corporationId);
 
-        if (!$settings) {
-            $settings = new self();
-            $settings->corporation_id = $corporationId;
-            $settings->hangar_divisions = [
-                'CorpSAG1',
-                'CorpSAG2',
-                'CorpSAG3',
-                'CorpSAG4',
-                'CorpSAG5',
-                'CorpSAG6',
-                'CorpSAG7',
-                'AssetSafety',
-            ];
-        }
-
-        return $settings;
+        return $settings ? $settings->getEnabledDivisions() : null;
     }
 
     /**

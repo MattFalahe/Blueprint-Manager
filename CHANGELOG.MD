@@ -9,6 +9,17 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 **Backwards compatible.** No migration.
 
+**Check your hangar divisions when you upgrade.** The divisions ticked in Settings used to matter only to Detect Containers. The library now shows every copy in them, to everyone who can see that library. If you never saved them, nothing new shows until you do. If you did, look over the ticked list.
+
+### 📚 The library
+
+- **It opens on your own corporation.** Other libraries you can see are in a switcher at the top right, and the page remembers which one you used last.
+- **Browse with tiles.** Open one of your own shelves, or walk down EVE's blueprint tree. Copies that aren't sold on the market, like most Tech II, sit next to the blueprints they belong with.
+- **Whole hangar divisions.** Pick divisions in Settings and every copy in them shows, on its container's shelf or under Unsorted. Originals still only show from a configured container, and a switched-off configuration keeps its container out.
+- **Stock you can read.** Each blueprint shows how many copies are free, how many are in a job, and whether it's being copied or researched, with the time left. Click it for every ME, TE and runs combination and where it is.
+- **Search looks through the whole library**, whichever shelf you're on.
+- **It's fast.** Each blueprint used to be looked up one at a time, so a big corporation waited a long time. The whole library now loads in a handful of queries.
+
 ### 🔗 Manager Core
 
 - **Blueprint Manager announces itself to Manager Core.** With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Blueprint Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
@@ -21,8 +32,12 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **The X closes Request History.** On the Statistics page it did nothing, and neither did the X on alerts there and on the requests page.
 - **Add Config from Detect Containers scrolls.** It opened while Detect Containers was still closing, so the page behind scrolled instead of the dialog, and on a small screen Save could end up out of reach.
 
+- **Stacked originals are all counted.** A stack of five unused BPOs counted as one.
+- **Detect Containers is readable on SeAT's default look.** Its list came up white on the dark dialog.
+
 ### 📖 Help
 
+- **Container matching is described as it works.** Help and the README promised `*` wildcards and matching that ignores capitals. There were never either: use the Contains and Starts With match types.
 - **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
 
 ## Version 2.0.0 (*June 2026*): The Ecosystem Era

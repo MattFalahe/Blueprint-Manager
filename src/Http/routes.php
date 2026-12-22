@@ -20,18 +20,6 @@ Route::group([
         'middleware' => 'can:blueprint-manager.view',
     ]);
     
-    Route::get('/library/categories/{corporation_id}', [
-        'as' => 'blueprint-manager.library.categories',
-        'uses' => 'BlueprintLibraryController@getCategories',
-        'middleware' => 'can:blueprint-manager.view',
-    ]);
-
-    Route::get('/library/details/{corporation_id}/{type_id}', [
-        'as' => 'blueprint-manager.library.details',
-        'uses' => 'BlueprintLibraryController@getBlueprintDetails',
-        'middleware' => 'can:blueprint-manager.view',
-    ]);
-
     // Blueprint Request Routes
     Route::get('/requests', [
         'as' => 'blueprint-manager.requests',

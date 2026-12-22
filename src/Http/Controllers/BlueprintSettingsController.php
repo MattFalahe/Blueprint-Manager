@@ -266,12 +266,12 @@ class BlueprintSettingsController extends Controller
     public function getDetectionSettings($corporationId)
     {
         try {
-            $settings = BlueprintDetectionSettings::getOrCreateDefault($corporationId);
+            $picked = BlueprintDetectionSettings::pickedDivisions((int) $corporationId);
             $divisionNames = BlueprintDetectionSettings::getAvailableDivisionsWithNames($corporationId);
 
             return response()->json([
                 'success' => true,
-                'hangar_divisions' => $settings->getEnabledDivisions(),
+                'hangar_divisions' => $picked ?? [],
                 'division_names' => $divisionNames
             ]);
 
@@ -290,18 +290,19 @@ class BlueprintSettingsController extends Controller
     {
         try {
             $validated = $request->validate([
-                'hangar_divisions' => 'required|array',
+                'hangar_divisions' => 'nullable|array',
                 'hangar_divisions.*' => 'string|in:CorpSAG1,CorpSAG2,CorpSAG3,CorpSAG4,CorpSAG5,CorpSAG6,CorpSAG7,AssetSafety'
             ]);
 
             $settings = BlueprintDetectionSettings::updateOrCreate(
                 ['corporation_id' => $corporationId],
-                ['hangar_divisions' => $validated['hangar_divisions']]
+                // A form post leaves an empty list out, and ticking none is a valid choice.
+                ['hangar_divisions' => $validated['hangar_divisions'] ?? []]
             );
 
             return response()->json([
                 'success' => true,
-                'message' => 'Detection settings saved successfully'
+                'message' => 'Hangar divisions saved successfully'
             ]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {

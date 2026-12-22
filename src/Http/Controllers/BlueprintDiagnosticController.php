@@ -3,6 +3,7 @@
 namespace BlueprintManager\Http\Controllers;
 
 use BlueprintManager\Models\BlueprintContainerConfig;
+use BlueprintManager\Models\BlueprintDetectionSettings;
 use BlueprintManager\Models\BlueprintRequest;
 use BlueprintManager\Models\WebhookConfig;
 use Illuminate\Http\Request;
@@ -130,9 +131,20 @@ class BlueprintDiagnosticController extends Controller
             $enabled = BlueprintContainerConfig::where('enabled', true)->count();
             $checks[] = $this->check(
                 'Container patterns',
-                $total > 0 ? 'ok' : 'warn',
+                'ok',
                 $enabled . ' enabled / ' . $total . ' total',
-                $total === 0 ? 'No container patterns configured: the library cannot categorise blueprints yet.' : null
+                $total === 0 ? 'None configured: copies show under Unsorted, and originals do not show.' : null
+            );
+
+            // A library shows picked hangar divisions and configured containers, and nothing else.
+            $shown = BlueprintContainerConfig::where('enabled', true)->pluck('corporation_id')
+                ->merge(BlueprintDetectionSettings::all()->filter(fn ($row) => $row->getEnabledDivisions() !== [])->pluck('corporation_id'));
+            $empty = DB::table('corporation_blueprints')->distinct()->pluck('corporation_id')->diff($shown);
+            $checks[] = $this->check(
+                'Libraries set up',
+                $empty->isEmpty() ? 'ok' : 'warn',
+                $empty->isEmpty() ? 'Every corporation with blueprints' : $empty->count() . ' not set up',
+                $empty->isEmpty() ? null : 'Nothing shows in the library of: ' . $empty->map(fn ($id) => $this->corpName((int) $id))->implode(', ') . '. Pick hangar divisions or configure containers in Settings.'
             );
         }
 

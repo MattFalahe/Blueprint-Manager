@@ -21,7 +21,8 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 ## Features
 
 ### 📚 Blueprint Library
-- **Pattern-Based Organization**: Configure container name patterns with wildcards to automatically categorize blueprints
+- **Two Ways to Browse**: Your own shelves, filled from container names, or EVE's blueprint tree
+- **Whole Hangar Divisions**: Show every copy in the divisions you pick, with free stock at a glance
 - **Custom Categories**: Group blueprints by ship class, module type, or any custom system
 - **Automatic Detection**: Scan corporation containers to quickly discover and configure blueprint locations
 - **Multi-Corporation Support**: Configure and manage the blueprint libraries of multiple corporations from one place
@@ -55,7 +56,7 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Container Configuration**: Define patterns to organize blueprint library
 - **Container Detection**: Automatically scan and suggest configurations
 - **Webhook Management**: Configure multiple Discord/Slack webhooks
-- **Detection Settings**: Customize which hangars to scan per corporation
+- **Library Hangar Divisions**: Choose which hangar divisions each library shows
 - **Library Sharing**: Choose who can view and request from each corporation's library (private, specific corporations, alliance, or everyone)
 
 ### 🔐 Permission System
@@ -82,7 +83,8 @@ That's it! The plugin will automatically:
 ### Getting Started
 
 1. **Configure Container Patterns** (Settings page)
-   - Add patterns matching your container names (e.g., `*Capital*`, `*Frigate*`)
+   - Tick the hangar divisions the library should show
+   - Add configurations matching your container names (e.g., Contains `Capital`, Starts With `T2`)
    - Use "Detect Containers" to automatically scan your corporation
    - Assign display categories for organization
 
@@ -99,10 +101,10 @@ That's it! The plugin will automatically:
 ### Blueprint Library
 
 Access the library from the SeAT sidebar. The main page shows:
-- All corporation blueprints organized by configured categories
-- Quantity available, ME/TE ranges, and runs for each blueprint type
-- Category filtering for easy browsing
-- Detail views showing individual blueprint copies
+- Your own corporation's library first, with a switcher to the others you can see
+- Tiles for your shelves, or for EVE's blueprint tree
+- ME, TE, runs and free stock for each blueprint, and running copy and research jobs
+- Every ME, TE and runs combination in stock when you click a blueprint
 
 ### Request System
 

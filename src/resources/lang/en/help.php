@@ -58,7 +58,7 @@ return [
     
     // Core Feature Cards
     'feature_library_title' => 'Blueprint Library',
-    'feature_library_desc' => 'Organize blueprints by custom categories using container name patterns',
+    'feature_library_desc' => 'Browse every blueprint copy by your own shelves or by EVE\'s blueprint tree, with free stock at a glance',
     
     'feature_requests_title' => 'Request System',
     'feature_requests_desc' => 'Members can request blueprints with full approval/rejection workflow',
@@ -78,7 +78,7 @@ return [
     // Quick Start Guide
     'quick_start_title' => 'Quick Start Guide',
     'quick_start_step1' => 'Name your blueprint containers in-game and let SeAT sync your assets',
-    'quick_start_step2' => 'Configure container patterns in Settings to organize your blueprints',
+    'quick_start_step2' => 'In Settings, pick the hangar divisions the library shows, and give your containers a shelf',
     'quick_start_step3' => 'Set up Discord/Slack webhooks for notifications (optional)',
     'quick_start_step4' => 'Configure permissions for your corporation members',
     'quick_start_step5' => 'Start using the Blueprint Library and Request System!',
@@ -93,10 +93,10 @@ return [
     'initial_config' => 'Basic Configuration',
     
     'config_step1' => '1. Configure Container Patterns',
-    'config_step1_desc' => 'Go to <strong>Settings</strong> and define how your blueprints are organized:',
-    'config_step1_pattern' => '<strong>Container Name Pattern:</strong> Use wildcards (e.g., <code>*Cap*</code> matches "Capital BPCs")',
-    'config_step1_category' => '<strong>Display Category:</strong> How this group appears in the library (e.g., "Capital Ships")',
-    'config_step1_filter' => '<strong>Corporation Filter:</strong> Optionally limit to specific corporations',
+    'config_step1_desc' => 'Go to <strong>Settings</strong> and choose what the library shows. Tick the hangar divisions whose copies belong in it, then give your containers a shelf:',
+    'config_step1_pattern' => '<strong>Container Name:</strong> The whole name, its start, or any part of it, depending on the match type (e.g., "Cap" with <em>Contains</em> matches "Capital BPCs")',
+    'config_step1_category' => '<strong>Display Category:</strong> The shelf its blueprints go on (e.g., "Capital Ships")',
+    'config_step1_filter' => '<strong>Corporation:</strong> Whose containers the configuration is for',
     'config_tip' => 'Tip',
     'config_tip_desc' => 'Use the "Detect Containers" button to scan your corporation\'s existing containers and quickly add them.',
 
@@ -120,7 +120,7 @@ return [
     'first_steps_step2' => '<strong>Wait for SeAT Sync</strong>',
     'first_steps_step2_desc' => 'SeAT automatically syncs asset and blueprint data. This typically happens every 15-60 minutes.',
     'first_steps_step3' => '<strong>Configure Container Patterns</strong>',
-    'first_steps_step3_desc' => 'In Settings, add patterns matching your container names to create organized categories',
+    'first_steps_step3_desc' => 'In Settings, add configurations matching your container names to create your shelves',
     'first_steps_step4' => '<strong>Test the System</strong>',
     'first_steps_step4_desc' => 'Create a test request and approve/reject it to verify notifications work',
 
@@ -128,9 +128,9 @@ return [
     'features_complete' => 'Complete Feature List',
     
     'blueprint_organization' => 'Blueprint Organization',
-    'feat_org_1' => '<strong>Pattern-Based Categorization:</strong> Use wildcards to match container names',
+    'feat_org_1' => '<strong>Your Own Shelves:</strong> Match containers by their exact name, its start, or any part of it',
     'feat_org_2' => '<strong>Custom Categories:</strong> Group blueprints by ship class, module type, or any system you prefer',
-    'feat_org_3' => '<strong>Automatic Detection:</strong> Scan existing containers to quickly build your library',
+    'feat_org_3' => '<strong>Whole Divisions:</strong> Show every copy in the hangar divisions you pick, sorted or not',
     'feat_org_4' => '<strong>Multi-Corporation Support:</strong> Manage blueprints across multiple corporations',
     'feat_org_5' => '<strong>Real-Time Data:</strong> Always shows current blueprint data from SeAT',
 
@@ -156,33 +156,33 @@ return [
     'feat_stats_5' => '<strong>Corporation Breakdown:</strong> Compare activity across multiple corporations',
 
     'search_filtering' => 'Search & Filtering',
-    'feat_search_1' => '<strong>Category Filtering:</strong> Browse blueprints by configured categories',
-    'feat_search_2' => '<strong>Text Search:</strong> Find blueprints by name',
+    'feat_search_1' => '<strong>Two Ways to Browse:</strong> Open a shelf, or walk down EVE\'s blueprint tree',
+    'feat_search_2' => '<strong>Text Search:</strong> Find a blueprint by name, anywhere in the library',
     'feat_search_3' => '<strong>Request Filtering:</strong> Filter by state, character, date range',
-    'feat_search_4' => '<strong>Detail Views:</strong> Click blueprints to see all copies with ME/TE/runs',
+    'feat_search_4' => '<strong>Detail Lines:</strong> Click a blueprint to see every ME, TE and runs combination in stock, and its running jobs',
 
     // Blueprint Library Section
     'library_guide' => 'Blueprint Library Guide',
     'library_overview' => 'Overview',
-    'library_overview_desc' => 'The Blueprint Library displays all blueprints organized by your configured categories. It shows aggregated data for each blueprint type including quantity, ME/TE ranges, and runs.',
+    'library_overview_desc' => 'The Blueprint Library opens on your own corporation, with one line per blueprint: its shelf, ME, TE, runs and what is free to take. If you can see more than one library, switch between them at the top right. The page remembers your choice.',
 
     'viewing_blueprints' => 'Viewing Blueprints',
-    'viewing_bp_1' => '<strong>Category Filter:</strong> Select a category to show only those blueprints',
-    'viewing_bp_2' => '<strong>Blueprint Cards:</strong> Each card shows:',
-    'viewing_bp_2_1' => 'Blueprint name and icon',
-    'viewing_bp_2_2' => 'Quantity available',
-    'viewing_bp_2_3' => 'ME range (min/avg/max material efficiency)',
-    'viewing_bp_2_4' => 'TE range (min/avg/max time efficiency)',
-    'viewing_bp_2_5' => 'Runs available (for BPCs)',
-    'viewing_bp_3' => '<strong>Detail View:</strong> Click "View Details" to see individual blueprint copies',
+    'viewing_bp_1' => '<strong>Our shelves:</strong> One tile per category set up in Settings. Copies outside any configured container are under Unsorted.',
+    'viewing_bp_2' => '<strong>Blueprint tree:</strong> The same groups as the in-game market. Copies that are not sold on the market, like most Tech II, sit next to the blueprints they belong with. The Stock column shows:',
+    'viewing_bp_2_1' => 'Available: copies free to take',
+    'viewing_bp_2_2' => 'In a job: copies being used right now',
+    'viewing_bp_2_3' => 'Original: the corporation holds the BPO',
+    'viewing_bp_2_4' => 'Copying: a copy job is running, with the time left',
+    'viewing_bp_2_5' => 'Researching: the original is in an ME or TE job',
+    'viewing_bp_3' => '<strong>Search:</strong> Looks through the whole library, whichever shelf or branch you are in',
 
     'blueprint_details' => 'Blueprint Details',
-    'blueprint_details_desc' => 'The detail page shows every individual blueprint copy with:',
-    'bp_detail_1' => '<strong>Location:</strong> Which container holds this blueprint',
+    'blueprint_details_desc' => 'Click a blueprint to open it. Copies that are alike share a line, which shows:',
+    'bp_detail_1' => '<strong>Container:</strong> Where they are',
     'bp_detail_2' => '<strong>Material Efficiency:</strong> ME level (0-10)',
     'bp_detail_3' => '<strong>Time Efficiency:</strong> TE level (0-20)',
-    'bp_detail_4' => '<strong>Runs:</strong> Number of runs remaining (BPCs only)',
-    'bp_detail_5' => '<strong>Type:</strong> BPO (original) or BPC (copy)',
+    'bp_detail_4' => '<strong>Runs:</strong> Number of runs on each copy',
+    'bp_detail_5' => '<strong>Stock:</strong> How many are free and how many are in a job. Running research and copy jobs are listed underneath.',
     
     'auto_update' => 'Auto-Update',
     'auto_update_desc' => 'Blueprint data automatically updates when SeAT syncs with ESI. New blueprints, research changes, and moved items appear after the next sync.',
@@ -198,14 +198,14 @@ return [
     'good_example_4' => '• "Ammo - All Types"',
     'good_example_5' => '• "Industrial - Mining"',
 
-    'pattern_matching' => 'Pattern Matching',
-    'pattern_matching_desc' => 'Use wildcards to match multiple containers:',
-    'pattern_ex_1' => '<code>*Frigate*</code> matches "Frigates BPC", "Tech 2 Frigates", "Faction Frigates"',
-    'pattern_ex_2' => '<code>*Capital*</code> matches "Capital BPOs", "Capital Ships", "Capital Modules"',
-    'pattern_ex_3' => '<code>T2*</code> matches "T2 Ships", "T2 Modules", "T2 Ammo"',
+    'pattern_matching' => 'Match Types',
+    'pattern_matching_desc' => 'One configuration can cover several containers. Names are matched exactly as written, capitals included, and * has no special meaning:',
+    'pattern_ex_1' => '<strong>Exact Match:</strong> "Frigates BPC" matches only "Frigates BPC"',
+    'pattern_ex_2' => '<strong>Contains:</strong> "Capital" matches "Capital BPOs", "My Capital Ships"',
+    'pattern_ex_3' => '<strong>Starts With:</strong> "T2" matches "T2 Ships", "T2 Modules", but not "Old T2"',
     
     'pattern_priority' => 'Pattern Priority',
-    'pattern_priority_desc' => 'If a container matches multiple patterns, only the first match is used. Order your patterns from most specific to most general.',
+    'pattern_priority_desc' => 'If a container matches several configurations, the one with the highest priority is used. If only switched-off configurations match, the container stays out of the library, even inside a division you picked.',
 
     // Request System Section
     'request_system_guide' => 'Request System Guide',
@@ -319,16 +319,16 @@ return [
     
     'adding_pattern' => 'Adding a Container Pattern',
     'add_pattern_1' => 'Click <strong>"Add Container Configuration"</strong>',
-    'add_pattern_2' => 'Enter the <strong>Container Name Pattern</strong> (e.g., <code>*Capital*</code>)',
+    'add_pattern_2' => 'Enter the <strong>Container Name</strong> and pick how it should match',
     'add_pattern_3' => 'Set the <strong>Display Category</strong> (e.g., "Capital Ships")',
-    'add_pattern_4' => 'Optionally select a specific corporation',
+    'add_pattern_4' => 'Select the corporation',
     'add_pattern_5' => 'Enable/disable the configuration',
     'add_pattern_6' => 'Save',
 
     'container_detection' => 'Container Detection',
     'detection_desc' => 'Automatically scan for blueprint containers:',
     'detect_1' => 'Select a corporation',
-    'detect_2' => 'Optionally filter by hangar divisions (e.g., CorpSAG6, CorpSAG7)',
+    'detect_2' => 'Tick hangar divisions to scan only those',
     'detect_3' => 'Click <strong>"Detect Containers"</strong>',
     'detect_4' => 'Review detected containers',
     'detect_5' => 'Click containers to add them as configurations',
@@ -355,11 +355,11 @@ return [
     'security_warning' => 'Security',
     'security_desc' => 'Never share webhook URLs publicly. Anyone with the URL can post to your channel.',
 
-    'detection_settings' => 'Detection Settings',
-    'detection_settings_desc' => 'Configure which hangars are scanned during detection:',
-    'detect_setting_1' => '<strong>Hangar Divisions:</strong> Select which CorpSAG divisions to scan',
-    'detect_setting_2' => '<strong>Per Corporation:</strong> Different settings for each corporation',
-    'detect_setting_3' => '<strong>Default:</strong> All divisions if not configured',
+    'detection_settings' => 'Library Hangar Divisions',
+    'detection_settings_desc' => 'Choose, per corporation, which hangar divisions the library shows:',
+    'detect_setting_1' => '<strong>Ticked divisions:</strong> Every copy in them shows, to everyone who can see the library',
+    'detect_setting_2' => '<strong>Originals:</strong> Only show from a container with a configuration, never because of a division',
+    'detect_setting_3' => '<strong>None ticked:</strong> Only containers with a configuration show, and Detect Containers scans every division',
 
     'sharing_heading' => 'Library Sharing',
     'sharing_desc' => 'By default, each corporation\'s blueprint library is private to its own members. Library Sharing lets a corporation open its library to others for viewing and requesting.',
@@ -423,16 +423,16 @@ return [
     'faq_1_a' => 'Yes! Blueprint Manager reads directly from SeAT\'s asset and blueprint tables, which sync automatically with EVE\'s ESI API. New blueprints, research changes, and location updates appear after SeAT\'s next sync (typically 15-60 minutes).',
 
     'faq_2_q' => 'Why don\'t I see any blueprints in the library?',
-    'faq_2_a' => 'Check these common issues:<ul><li>Have you configured container patterns in Settings?</li><li>Are your in-game containers named?</li><li>Has SeAT synced your corporation\'s assets recently?</li><li>Do your container name patterns match the actual container names?</li></ul>Try using "Detect Containers" in Settings to automatically find your blueprint containers.',
+    'faq_2_a' => 'Check these common issues:<ul><li>Is at least one hangar division ticked in Settings, or a container configured?</li><li>Do the container names in your configurations match the names in game, capitals included?</li><li>Has SeAT synced your corporation\'s assets and blueprints recently?</li></ul>Originals only show from a container with a configuration.',
 
     'faq_3_q' => 'Can I organize blueprints from multiple corporations?',
-    'faq_3_a' => 'Yes! Each container configuration can optionally be filtered to a specific corporation, or left blank to apply to all corporations. This allows you to manage blueprints across multiple corporations in the same SeAT installation.',
+    'faq_3_a' => 'Yes. Every corporation has its own configurations and hangar divisions, so you can manage the blueprints of several corporations in the same SeAT installation.',
 
-    'faq_4_q' => 'How do wildcards work in container patterns?',
-    'faq_4_a' => 'Use <code>*</code> to match any characters:<ul><li><code>*Frigate*</code> matches "T1 Frigates", "Faction Frigates BPC", "Frigate Hulls"</li><li><code>Capital*</code> matches "Capital Ships", "Capital Modules" (starts with)</li><li><code>*BPC</code> matches "Ships BPC", "Modules BPC" (ends with)</li></ul>Patterns are case-insensitive.',
+    'faq_4_q' => 'Can I use wildcards in container names?',
+    'faq_4_a' => 'No, <code>*</code> is read as a normal character. Use the match type instead:<ul><li><strong>Contains:</strong> "Frigate" matches "T1 Frigates", "Faction Frigates BPC"</li><li><strong>Starts With:</strong> "Capital" matches "Capital Ships", "Capital Modules"</li><li><strong>Exact Match:</strong> The whole name</li></ul>Capitals count: "frigate" does not match "Frigates".',
 
     'faq_5_q' => 'Can members request blueprints that aren\'t in the library?',
-    'faq_5_a' => 'No. The request system only shows blueprints that exist in configured containers. This prevents requests for items you don\'t have and keeps the workflow realistic.',
+    'faq_5_a' => 'No. The request form lists the blueprints the library shows. This prevents requests for items you don\'t have and keeps the workflow realistic.',
 
     'faq_6_q' => 'Do notifications work with both Discord and Slack?',
     'faq_6_a' => 'Yes! Both Discord and Slack support webhook functionality. Simply create a webhook in your channel and paste the URL into Blueprint Manager\'s webhook configuration. The formatting works for both platforms.',
@@ -450,7 +450,7 @@ return [
     'faq_10_a' => 'All request data is kept indefinitely in the database. The time series graphs show data for the selected period (7, 30, or 90 days), but the underlying data is never deleted. This allows for long-term trend analysis.',
 
     'faq_11_q' => 'Does this plugin handle BPOs or just BPCs?',
-    'faq_11_a' => 'Both! The library shows all blueprints in configured containers, whether they\'re BPOs (originals) or BPCs (copies). BPOs are indicated by -1 runs. The plugin doesn\'t restrict based on blueprint type.',
+    'faq_11_a' => 'Both. Copies show from the hangar divisions picked in Settings and from configured containers. Originals only show from configured containers, so picking a division never puts your BPOs on display.',
 
     'faq_12_q' => 'Can I export statistics or request data?',
     'faq_12_a' => 'Currently there\'s no built-in export function. However, all data is stored in standard database tables and can be queried directly if needed. Export functionality may be added in a future version.',
@@ -463,17 +463,17 @@ return [
     
     'trouble_no_blueprints' => 'No Blueprints Showing in Library',
     'symptom' => 'Symptom',
-    'symptom_no_bp' => 'Library is empty or showing no categories',
+    'symptom_no_bp' => 'Library is empty or missing blueprints',
     'possible_causes' => 'Possible Causes & Solutions',
     
-    'cause_1' => '1. No Container Configurations',
-    'cause_1_fix' => '<ul><li>Go to Settings → Container Configurations</li><li>Add at least one container pattern</li><li>Use "Detect Containers" to find existing containers</li></ul>',
+    'cause_1' => '1. Nothing Picked in Settings',
+    'cause_1_fix' => '<ul><li>Go to Settings and select the corporation</li><li>Tick the hangar divisions the library should show and save them</li><li>Or add container configurations, with "Detect Containers" to find them</li></ul>',
 
     'cause_2' => '2. Containers Not Named In-Game',
     'cause_2_fix' => '<ul><li>In EVE Online, right-click containers and select "Set Name"</li><li>Give them descriptive names</li><li>Wait for next SeAT asset sync</li></ul>',
 
-    'cause_3' => '3. Pattern Mismatch',
-    'cause_3_fix' => '<ul><li>Check that container patterns match actual container names</li><li>Patterns are case-insensitive</li><li>Use <code>*</code> wildcards for flexibility (e.g., <code>*ship*</code>)</li></ul>',
+    'cause_3' => '3. Name Mismatch',
+    'cause_3_fix' => '<ul><li>Check that the configured names match the container names, capitals included</li><li>Use the Contains or Starts With match type to cover several containers</li><li><code>*</code> is not a wildcard</li></ul>',
 
     'cause_4' => '4. SeAT Not Synced',
     'cause_4_fix' => '<ul><li>Check SeAT\'s job queue status</li><li>Verify corporation API tokens are valid</li><li>Ensure assets and blueprints scopes are enabled</li></ul>',
@@ -521,7 +521,7 @@ return [
     'detect_check_1' => 'Containers must be named in-game',
     'detect_check_2' => 'Containers must actually contain blueprints',
     'detect_check_3' => 'SeAT must have synced assets recently',
-    'detect_check_4' => 'Try different hangar filters or "All Hangars"',
+    'detect_check_4' => 'Untick every hangar division to scan them all',
     'detect_check_5' => 'Check the selected corporation has blueprints',
 
     'getting_help' => 'Getting Help',

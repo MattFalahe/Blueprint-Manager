@@ -6,19 +6,19 @@ use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use BlueprintManager\Models\BlueprintRequest as BlueprintRequestModel;
-use BlueprintManager\Services\BlueprintService;
+use BlueprintManager\Services\LibraryStockService;
 use BlueprintManager\Services\DiscordNotificationService;
 use BlueprintManager\Services\BlueprintAccessService;
 
 class BlueprintRequestController extends Controller
 {
-    protected $blueprintService;
+    protected $stockService;
     protected $notificationService;
     protected $accessService;
 
-    public function __construct(BlueprintService $blueprintService, DiscordNotificationService $notificationService, BlueprintAccessService $accessService)
+    public function __construct(LibraryStockService $stockService, DiscordNotificationService $notificationService, BlueprintAccessService $accessService)
     {
-        $this->blueprintService = $blueprintService;
+        $this->stockService = $stockService;
         $this->notificationService = $notificationService;
         $this->accessService = $accessService;
     }
@@ -540,18 +540,25 @@ class BlueprintRequestController extends Controller
                 ], 403);
             }
 
-            // Get all blueprints for this corporation
-            $blueprints = $this->blueprintService->getBlueprintsByCategory($corporationId);
+            $library = $this->stockService->library((int) $corporationId);
 
-            // Format for Select2
-            $options = $blueprints->map(function ($bp) {
+            // Format for Select2. The first variant is an original when the
+            // library shows one, so read past it to tell whether copies exist.
+            $options = array_map(function ($type) use ($library) {
+                $variants = collect($type['variants']);
+                $isBpo = $variants->every(fn ($variant) => $variant['original']);
+                $shelf = $variants->pluck('shelf')->first(fn ($position) => $position !== null);
+                $category = $shelf === null
+                    ? trans('blueprint-manager::common.unsorted')
+                    : $library['shelves'][$shelf];
+
                 return [
-                    'id' => $bp->type_id,
-                    'text' => $bp->type_name . ' (' . ($bp->is_bpo ? 'BPO' : 'BPC') . ' - ' . $bp->category . ')',
-                    'category' => $bp->category,
-                    'is_bpo' => $bp->is_bpo,
+                    'id' => $type['id'],
+                    'text' => $type['name'] . ' (' . ($isBpo ? 'BPO' : 'BPC') . ' - ' . $category . ')',
+                    'category' => $category,
+                    'is_bpo' => $isBpo,
                 ];
-            })->values();
+            }, $library['types']);
 
             return response()->json([
                 'success' => true,

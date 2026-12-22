@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
 @endpush
 
 
@@ -28,25 +28,6 @@
                     </h3>
                 </div>
                 <div class="card-body">
-
-            {{-- Success/Error Messages --}}
-            @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                <i class="fas fa-check-circle"></i> {{ session('success') }}
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            @endif
-
-            @if(session('error'))
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                <i class="fas fa-exclamation-triangle"></i> {{ session('error') }}
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            @endif
 
             {{-- Settings Tabs --}}
             <ul class="nav nav-tabs" id="settingsTabs" role="tablist">
@@ -108,13 +89,18 @@
                 <div class="card mb-3" id="hangarFilterCard" style="display: none;">
                     <div class="card-header">
                         <h5 class="mb-0">
-                            <i class="fas fa-filter"></i> Detection Filter Settings
+                            <i class="fas fa-warehouse"></i> Library Hangar Divisions
                         </h5>
                     </div>
                     <div class="card-body">
                         <p class="text-muted mb-3">
-                            Select which corporation hangar divisions to scan when detecting containers. 
-                            This helps narrow down results and improves detection speed.
+                            Every blueprint copy in the divisions you tick shows in the library, to everyone who can see
+                            the library. Copies in a container with a configuration go on its shelf, the rest under
+                            Unsorted. With none ticked, only configured containers show. Originals only ever show from a
+                            configured container. To keep a container out, add a configuration for it and switch it off.
+                        </p>
+                        <p class="text-muted mb-3">
+                            Detect Containers scans the ticked divisions too, or all of them when none is ticked.
                         </p>
                         
                         <div class="row" id="hangarCheckboxContainer">
@@ -132,7 +118,7 @@
                                 <i class="fas fa-square"></i> Deselect All
                             </button>
                             <button type="button" class="btn btn-sm btn-bp-primary float-right" id="saveHangarSettings">
-                                <i class="fas fa-save"></i> Save Filter Settings
+                                <i class="fas fa-save"></i> Save Divisions
                             </button>
                         </div>
                     </div>
@@ -896,20 +882,9 @@ $(document).ready(function() {
             },
             error: function() {
                 console.error('Failed to load detection settings');
-                // Default to all checked with generic names
-                const defaultDivisions = ['CorpSAG1', 'CorpSAG2', 'CorpSAG3', 'CorpSAG4', 'CorpSAG5', 'CorpSAG6', 'CorpSAG7', 'AssetSafety'];
-                const defaultNames = {
-                    'CorpSAG1': 'Division 1',
-                    'CorpSAG2': 'Division 2',
-                    'CorpSAG3': 'Division 3',
-                    'CorpSAG4': 'Division 4',
-                    'CorpSAG5': 'Division 5',
-                    'CorpSAG6': 'Division 6',
-                    'CorpSAG7': 'Division 7',
-                    'AssetSafety': 'Asset Safety'
-                };
-                buildHangarCheckboxes(defaultDivisions, defaultNames);
-                $('#hangarFilterCard').show();
+                // No boxes at all: saving a guess would change what the library shows.
+                $('#hangarFilterCard').hide();
+                showAlert('danger', 'Failed to load the hangar divisions');
             }
         });
     }
@@ -939,7 +914,7 @@ $(document).ready(function() {
             if (isChecked) html += 'checked';
             html += '>';
             html += '<label class="form-check-label" for="hangar_' + division + '">';
-            html += '<strong>' + divisionName + '</strong> <span class="text-muted">(' + division + ')</span>';
+            html += '<strong>' + escapeHtml(divisionName) + '</strong> <span class="text-muted">(' + division + ')</span>';
             html += '</label>';
             html += '</div>';
         }
@@ -959,7 +934,7 @@ $(document).ready(function() {
             if (isChecked) html += 'checked';
             html += '>';
             html += '<label class="form-check-label" for="hangar_' + division + '">';
-            html += '<strong>' + divisionName + '</strong> <span class="text-muted">(' + division + ')</span>';
+            html += '<strong>' + escapeHtml(divisionName) + '</strong> <span class="text-muted">(' + division + ')</span>';
             html += '</label>';
             html += '</div>';
         }
@@ -984,11 +959,6 @@ $(document).ready(function() {
             selectedDivisions.push($(this).val());
         });
 
-        if (selectedDivisions.length === 0) {
-            showAlert('warning', 'Please select at least one hangar division to scan');
-            return;
-        }
-
         $.ajax({
             url: '{{ route('blueprint-manager.settings.save-detection-settings', ['corporationId' => '__CORP_ID__']) }}'.replace('__CORP_ID__', corporationId),
             method: 'POST',
@@ -1000,11 +970,11 @@ $(document).ready(function() {
                 if (response.success) {
                     // Clear cache after successful save
                     delete checkboxStateCache[corporationId];
-                    showAlert('success', 'Detection filter settings saved successfully');
+                    showAlert('success', response.message);
                 }
             },
             error: function(xhr) {
-                showAlert('danger', 'Failed to save detection filter settings');
+                showAlert('danger', 'Failed to save the hangar divisions');
             }
         });
     });
@@ -1249,13 +1219,13 @@ $(document).ready(function() {
             // Display grouped by station
             Object.keys(containersByStation).sort().forEach(function(stationName) {
                 html += '<div class="mb-3">';
-                html += '<h6 class="text-info"><i class="fas fa-building"></i> ' + stationName + '</h6>';
+                html += '<h6 class="text-info"><i class="fas fa-building"></i> ' + escapeHtml(stationName) + '</h6>';
                 html += '<ul class="list-group">';
                 
                 containersByStation[stationName].forEach(function(container) {
                     html += '<li class="list-group-item d-flex justify-content-between align-items-center">';
-                    html += '<code>' + container.container_name + '</code>';
-                    html += '<button class="btn btn-sm btn-bp-primary quick-add-config" data-container="' + container.container_name + '">';
+                    html += '<code>' + escapeHtml(container.container_name) + '</code>';
+                    html += '<button class="btn btn-sm btn-bp-primary quick-add-config" data-container="' + escapeHtml(container.container_name) + '">';
                     html += '<i class="fas fa-plus"></i> Add Config';
                     html += '</button>';
                     html += '</li>';

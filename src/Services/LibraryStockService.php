@@ -1,0 +1,310 @@
+<?php
+
+namespace BlueprintManager\Services;
+
+use BlueprintManager\Models\BlueprintContainerConfig;
+use BlueprintManager\Models\BlueprintDetectionSettings;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What a corporation's library holds.
+ *
+ * Copies count when they sit in a container a rule names, or anywhere in a
+ * hangar division picked in Settings. A rule gives them their shelf; the rest
+ * are unsorted. Originals are the masters: they only show when their container
+ * has a rule, so picking a division never puts them on display.
+ *
+ * A blueprint is an asset with the same item_id, and that asset's location is
+ * the container. corporation_blueprints has a location too, but for a blueprint
+ * inside a container it can be the office instead.
+ */
+class LibraryStockService
+{
+    private const ACTIVITY_TE = 3;
+    private const ACTIVITY_ME = 4;
+    private const ACTIVITY_COPY = 5;
+
+    /** ESI's statuses for a job that still holds its blueprint. */
+    private const RUNNING_JOBS = ['active', 'paused', 'ready'];
+
+    private BlueprintTreeService $treeService;
+
+    public function __construct(BlueprintTreeService $treeService)
+    {
+        $this->treeService = $treeService;
+    }
+
+    /**
+     * The whole library, ready for the page.
+     *
+     * `shelves` are names, and a variant points at one by position (null is
+     * unsorted). `branches` are the parts of the blueprint tree the types sit in.
+     */
+    public function library(int $corporationId): array
+    {
+        $rules = BlueprintContainerConfig::inMatchOrder($corporationId);
+        $divisions = BlueprintDetectionSettings::pickedDivisions($corporationId);
+
+        if (!config('blueprint-manager.cache.enabled', true)) {
+            return $this->build($corporationId, $rules, $divisions);
+        }
+
+        return Cache::remember(
+            $this->cacheKey($corporationId, $rules, $divisions),
+            max(1, (int) config('blueprint-manager.cache.ttl', 300)),
+            fn () => $this->build($corporationId, $rules, $divisions)
+        );
+    }
+
+    /**
+     * Changes with the settings and with each blueprint sync, so neither has to
+     * wait for the cache to run out. Moves between containers and new jobs do.
+     */
+    private function cacheKey(int $corporationId, Collection $rules, ?array $divisions): string
+    {
+        $synced = DB::table('corporation_blueprints')
+            ->where('corporation_id', $corporationId)
+            ->selectRaw('COUNT(*) as held, MAX(updated_at) as changed')
+            ->first();
+
+        $state = [
+            $synced->held,
+            $synced->changed,
+            $divisions,
+            $rules->map(fn ($rule) => [
+                $rule->container_name,
+                $rule->match_type,
+                $rule->display_category,
+                $rule->enabled,
+            ])->all(),
+        ];
+
+        return 'blueprint-manager:library:' . $corporationId . ':' . md5(json_encode($state));
+    }
+
+    private function build(int $corporationId, Collection $rules, ?array $divisions): array
+    {
+        $containers = $this->namedContainers($corporationId, $rules);
+        $jobs = $this->runningJobs($corporationId);
+        $jobByBlueprint = $jobs->keyBy('blueprint_id');
+
+        $held = [];
+        $levels = [];
+
+        foreach ($this->blueprints($corporationId) as $blueprint) {
+            $job = $jobByBlueprint->get($blueprint->item_id);
+
+            if ($job) {
+                $levels[$blueprint->item_id] = [(int) $blueprint->material_efficiency, (int) $blueprint->time_efficiency];
+            }
+
+            // A blueprint in a job has no asset; the job knows where it came from.
+            $location = $blueprint->container_id ?? ($job->blueprint_location_id ?? null);
+
+            if ($location === null) {
+                continue;
+            }
+
+            $container = $containers[$location] ?? null;
+            $shelf = $container['shelf'] ?? null;
+            $original = (int) $blueprint->runs === -1;
+
+            if ($container && $container['hidden']) {
+                continue;
+            }
+
+            if ($shelf === null && ($original || !in_array($blueprint->location_flag, $divisions ?? [], true))) {
+                continue;
+            }
+
+            $this->add($held, $blueprint, $original, $shelf, $container['name'] ?? null, $job !== null);
+        }
+
+        return $this->present($held, $jobs, $levels, $divisions !== null);
+    }
+
+    /**
+     * Copies that are alike share one line: same shelf, ME, TE and runs.
+     */
+    private function add(array &$held, object $blueprint, bool $original, ?string $shelf, ?string $container, bool $inJob): void
+    {
+        $me = (int) $blueprint->material_efficiency;
+        $te = (int) $blueprint->time_efficiency;
+        $runs = $original ? null : (int) $blueprint->runs;
+        $key = json_encode([$shelf, $original, $me, $te, $runs]);
+
+        $variant = $held[(int) $blueprint->type_id][$key] ?? [
+            'shelf' => $shelf,
+            'original' => $original,
+            'me' => $me,
+            'te' => $te,
+            'runs' => $runs,
+            'free' => 0,
+            'busy' => 0,
+            'containers' => [],
+        ];
+
+        // Unused originals stack, and only then is the quantity a count. ESI
+        // sends -1 for a single original and -2 for a copy.
+        $variant[$inJob ? 'busy' : 'free'] += max(1, (int) $blueprint->quantity);
+
+        if ($container !== null) {
+            $variant['containers'][$container] = true;
+        }
+
+        $held[(int) $blueprint->type_id][$key] = $variant;
+    }
+
+    private function present(array $held, Collection $jobs, array $levels, bool $divisionsPicked): array
+    {
+        $tree = $this->treeService->tree();
+        $names = $this->typeNames(array_keys($held));
+        $jobsByType = $jobs->groupBy('blueprint_type_id');
+
+        $shelves = collect($held)
+            ->flatMap(fn ($variants) => array_column($variants, 'shelf'))
+            ->filter(fn ($shelf) => $shelf !== null)
+            ->unique()
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+        $position = array_flip($shelves);
+
+        $types = [];
+        $branches = [];
+
+        foreach ($held as $typeId => $variants) {
+            $branch = $tree['types'][$typeId] ?? BlueprintTreeService::UNPLACED;
+
+            for ($id = $branch; $id !== null && isset($tree['branches'][$id]); $id = $tree['branches'][$id]['parent']) {
+                $branches[$id] = $tree['branches'][$id];
+            }
+
+            $types[] = [
+                'id' => $typeId,
+                'name' => $names[$typeId] ?? ('Type ' . $typeId),
+                'branch' => $branch,
+                'variants' => array_map(fn ($variant) => [
+                    'shelf' => $variant['shelf'] === null ? null : $position[$variant['shelf']],
+                    'containers' => array_map('strval', array_keys($variant['containers'])),
+                ] + $variant, $this->bestFirst($variants)),
+                'jobs' => $this->describeJobs($jobsByType->get($typeId), $levels),
+            ];
+        }
+
+        usort($types, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
+
+        return [
+            'shelves' => $shelves,
+            'branches' => $branches,
+            'types' => $types,
+            'divisions_picked' => $divisionsPicked,
+        ];
+    }
+
+    private function bestFirst(array $variants): array
+    {
+        usort($variants, fn ($a, $b) => [$b['original'], $b['me'], $b['te'], $b['runs']]
+            <=> [$a['original'], $a['me'], $a['te'], $a['runs']]);
+
+        return $variants;
+    }
+
+    /**
+     * Research and copy jobs of one type, the first to finish first.
+     */
+    private function describeJobs(?Collection $jobs, array $levels): array
+    {
+        return collect($jobs)
+            ->whereIn('activity_id', [self::ACTIVITY_TE, self::ACTIVITY_ME, self::ACTIVITY_COPY])
+            ->map(function ($job) use ($levels) {
+                [$me, $te] = $levels[$job->blueprint_id] ?? [null, null];
+                $runs = (int) $job->runs;
+
+                $detail = match ((int) $job->activity_id) {
+                    self::ACTIVITY_COPY => ['kind' => 'copying', 'copies' => $runs, 'runs' => (int) $job->licensed_runs],
+                    self::ACTIVITY_ME => ['kind' => 'me', 'from' => $me, 'to' => $me === null ? null : min(10, $me + $runs)],
+                    default => ['kind' => 'te', 'from' => $te, 'to' => $te === null ? null : min(20, $te + 2 * $runs)],
+                };
+
+                return $detail + [
+                    'start' => Carbon::parse($job->start_date, 'UTC')->getTimestamp(),
+                    'end' => Carbon::parse($job->end_date, 'UTC')->getTimestamp(),
+                ];
+            })
+            ->sortBy('end')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Every named container, with the shelf its rule gives it. One that only a
+     * switched-off rule matches is hidden, even inside a picked division.
+     *
+     * @return array<int, array{name: string, shelf: string|null, hidden: bool}>
+     */
+    private function namedContainers(int $corporationId, Collection $rules): array
+    {
+        return DB::table('corporation_assets')
+            ->where('corporation_id', $corporationId)
+            ->whereNotNull('name')
+            ->where('name', '<>', '')
+            ->pluck('name', 'item_id')
+            ->map(function ($name) use ($rules) {
+                $matching = $rules->filter(fn ($rule) => $rule->coversName($name));
+                $rule = $matching->firstWhere('enabled', true);
+
+                return [
+                    'name' => $name,
+                    'shelf' => $rule ? $rule->display_category : null,
+                    'hidden' => !$rule && $matching->isNotEmpty(),
+                ];
+            })
+            ->all();
+    }
+
+    private function blueprints(int $corporationId): Collection
+    {
+        return DB::table('corporation_blueprints')
+            ->leftJoin('corporation_assets', function ($join) {
+                $join->on('corporation_assets.item_id', '=', 'corporation_blueprints.item_id')
+                    ->on('corporation_assets.corporation_id', '=', 'corporation_blueprints.corporation_id');
+            })
+            ->where('corporation_blueprints.corporation_id', $corporationId)
+            ->get([
+                'corporation_blueprints.item_id',
+                'corporation_blueprints.type_id',
+                'corporation_blueprints.location_flag',
+                'corporation_blueprints.quantity',
+                'corporation_blueprints.material_efficiency',
+                'corporation_blueprints.time_efficiency',
+                'corporation_blueprints.runs',
+                'corporation_assets.location_id as container_id',
+            ]);
+    }
+
+    private function runningJobs(int $corporationId): Collection
+    {
+        return DB::table('corporation_industry_jobs')
+            ->where('corporation_id', $corporationId)
+            ->whereIn('status', self::RUNNING_JOBS)
+            ->get([
+                'activity_id',
+                'blueprint_id',
+                'blueprint_type_id',
+                'blueprint_location_id',
+                'runs',
+                'licensed_runs',
+                'start_date',
+                'end_date',
+            ]);
+    }
+
+    private function typeNames(array $typeIds): array
+    {
+        return DB::table('invTypes')->whereIn('typeID', $typeIds)->pluck('typeName', 'typeID')->all();
+    }
+}

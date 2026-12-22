@@ -90,6 +90,40 @@ class BlueprintAccessService
     }
 
     /**
+     * The library the page opens on: the main character's corporation, else one
+     * of the user's other corporations, else the first they can see.
+     *
+     * @param  int[]  $available  Corporations the user can pick, in list order
+     * @return int|null
+     */
+    public function defaultCorporationId(array $available): ?int
+    {
+        $available = array_map('intval', $available);
+        $user = auth()->user();
+        $preferred = [];
+
+        if ($user) {
+            try {
+                $main = DB::table('character_affiliations')
+                    ->where('character_id', $user->main_character_id)
+                    ->value('corporation_id');
+
+                $preferred = array_merge([(int) $main], $this->ownCorporationIds($user->id));
+            } catch (\Throwable $e) {
+                Log::warning('Blueprint Manager - Could not resolve the default library: ' . $e->getMessage());
+            }
+        }
+
+        foreach ($preferred as $corporationId) {
+            if (in_array($corporationId, $available, true)) {
+                return $corporationId;
+            }
+        }
+
+        return $available[0] ?? null;
+    }
+
+    /**
      * Fold every shared library the user qualifies for into the visible set.
      *
      * @param  int    $userId

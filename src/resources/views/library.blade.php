@@ -4,10 +4,8 @@
 @section('page_header', trans('blueprint-manager::common.blueprint_library'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
 @endpush
-
-
 
 @section('full')
 <div class="blueprint-manager-wrapper">
@@ -17,79 +15,79 @@
         <div class="col-12">
 
             <div class="card card-dark">
-                <div class="card-header">
+                <div class="card-header library-header">
                     <h3 class="card-title">
                         <i class="fas fa-book"></i>
                         {{ trans('blueprint-manager::common.blueprint_library') }}
                     </h3>
+                    @if($corporations->count() > 1)
+                    <div class="library-switcher">
+                        <label for="librarySwitcher">{{ trans('blueprint-manager::common.library_of') }}</label>
+                        <select id="librarySwitcher" class="form-control form-control-sm">
+                            @foreach($corporations as $corp)
+                            <option value="{{ $corp->corporation_id }}" @if((int) $corp->corporation_id === $defaultCorporationId) selected @endif>{{ $corp->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @elseif($corporations->count() === 1)
+                    <span class="library-owner">{{ $corporations->first()->name }}</span>
+                    @endif
                 </div>
                 <div class="card-body">
 
-                    {{-- Info Banner --}}
-                    <div class="info-banner">
-                        <i class="fas fa-info-circle"></i>
-                        <strong>About Blueprint Library:</strong>
-                        View your corporation's blueprints organized by the categories you configured in Settings.
-                        Click on any blueprint to see detailed information including locations and research status.
-                    </div>
-
                     @if($corporations->isEmpty())
-                    <div class="warning-banner">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <strong>No Blueprints Found:</strong>
-                        No corporations with blueprints were found, or container configurations haven't been set up yet.
-                        Go to <a href="{{ route('blueprint-manager.settings') }}">Settings</a> to configure blueprint containers.
+                    <div class="empty-state">
+                        <i class="fas fa-book-open"></i>
+                        <p>{{ trans('blueprint-manager::common.library_none_visible') }}</p>
                     </div>
                     @else
 
-                    {{-- Filters --}}
-                    <div class="library-filters">
-                        <div class="filter-row">
-                            <div class="filter-item">
-                                <label for="corporationSelect">{{ trans('blueprint-manager::common.corporation') }}</label>
-                                <select id="corporationSelect" class="form-control">
-                                    <option value="">-- {{ trans('blueprint-manager::common.select_corporation') }} --</option>
-                                    @foreach($corporations as $corp)
-                                    <option value="{{ $corp->corporation_id }}">{{ $corp->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="filter-item">
-                                <label for="categorySelect">{{ trans('blueprint-manager::common.category') }}</label>
-                                <select id="categorySelect" class="form-control" disabled>
-                                    <option value="">-- {{ trans('blueprint-manager::common.all_categories') }} --</option>
-                                </select>
-                            </div>
-                            <div class="filter-item" style="flex: 0;">
-                                <button type="button" class="btn btn-bp-primary" id="loadBlueprintsBtn" disabled>
-                                    <i class="fas fa-sync"></i> {{ trans('blueprint-manager::common.refresh') }}
-                                </button>
-                            </div>
+                    @can('blueprint-manager.settings')
+                    <div class="info-banner" id="libraryDivisionsHint" style="display: none;">
+                        <i class="fas fa-info-circle"></i>
+                        {{ trans('blueprint-manager::common.library_divisions_hint') }}
+                        <a href="{{ route('blueprint-manager.settings') }}">{{ trans('blueprint-manager::common.library_open_settings') }}</a>
+                    </div>
+                    @endcan
+
+                    <div class="library-toolbar">
+                        <div class="library-search">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="text" id="librarySearch" class="form-control" autocomplete="off"
+                                   placeholder="{{ trans('blueprint-manager::common.library_search') }}"
+                                   aria-label="{{ trans('blueprint-manager::common.library_search') }}">
+                        </div>
+                        <div class="btn-group library-modes" role="group">
+                            <button type="button" class="btn" data-mode="shelves">
+                                <i class="fas fa-box"></i> {{ trans('blueprint-manager::common.library_shelves') }}
+                            </button>
+                            <button type="button" class="btn" data-mode="tree">
+                                <i class="fas fa-sitemap"></i> {{ trans('blueprint-manager::common.library_tree') }}
+                            </button>
                         </div>
                     </div>
 
-                    {{-- Blueprints Table --}}
-                    <div class="table-responsive">
-                        <table id="blueprintsTable" class="table table-striped table-hover" style="width:100%">
+                    <nav id="libraryTrail" class="library-trail" aria-label="{{ trans('blueprint-manager::common.blueprint_library') }}"></nav>
+                    <div id="libraryTiles" class="library-tiles"></div>
+
+                    <div id="libraryMessage" class="empty-state">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>{{ trans('blueprint-manager::common.loading') }}</p>
+                    </div>
+
+                    <div id="libraryTableHolder" class="table-responsive" style="display: none;">
+                        <table id="libraryTable" class="table table-striped table-hover" style="width:100%">
                             <thead>
                                 <tr>
                                     <th>{{ trans('blueprint-manager::common.blueprint') }}</th>
-                                    <th>{{ trans('blueprint-manager::common.category') }}</th>
-                                    <th>{{ trans('blueprint-manager::common.type') }}</th>
-                                    <th>{{ trans('blueprint-manager::common.quantity') }}</th>
+                                    <th>{{ trans('blueprint-manager::common.shelf') }}</th>
                                     <th>{{ trans('blueprint-manager::common.me') }}</th>
                                     <th>{{ trans('blueprint-manager::common.te') }}</th>
                                     <th>{{ trans('blueprint-manager::common.runs') }}</th>
-                                    <th>{{ trans('blueprint-manager::common.status') }}</th>
+                                    <th>{{ trans('blueprint-manager::common.stock') }}</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted">
-                                        <i class="fas fa-info-circle"></i> {{ trans('blueprint-manager::common.select_corporation') }}
-                                    </td>
-                                </tr>
-                            </tbody>
+                            <tbody></tbody>
                         </table>
                     </div>
 
@@ -102,375 +100,357 @@
     </div>
 </div>
 
-{{-- Blueprint Details Modal --}}
-<div class="modal fade blueprint-manager-wrapper" id="blueprintDetailsModal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-clipboard-list"></i>
-                    <span id="modalBlueprintName">Blueprint Details</span>
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="blueprintDetailsContent">
-                    <div class="text-center">
-                        <i class="fas fa-spinner fa-spin fa-2x"></i>
-                        <p>{{ trans('blueprint-manager::common.loading') }}</p>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ trans('blueprint-manager::common.close') }}</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 </div>
 @endsection
 
 @push('javascript')
+@if($corporations->isNotEmpty())
+@php
+    $libraryText = collect([
+        'all', 'unsorted', 'other', 'types', 'types_one', 'available', 'none_free', 'in_job', 'originals', 'originals_one',
+        'original', 'runs', 'runs_one', 'copying', 'researching', 'ready', 'left', 'job_copying', 'job_me', 'job_te',
+        'empty', 'empty_search', 'failed',
+    ])->mapWithKeys(fn ($key) => [$key => trans('blueprint-manager::common.library_js.' . $key)]);
+@endphp
 <script>
 $(document).ready(function() {
-    // Bootstrap puts the backdrop on <body>; a dialog left inside SeAT's
-    // content wrapper can end up under it and take no clicks. Each dialog
-    // carries the wrapper class itself, so its styles survive the move.
-    $('.blueprint-manager-wrapper .modal').on('show.bs.modal', function() {
-        if (!$(this).parent().is('body')) {
-            $(this).appendTo('body');
-        }
-    });
+    const text = @json($libraryText);
+    const dataUrl = '{{ route('blueprint-manager.library.data', ['corporation_id' => '__CORP__']) }}';
+    const available = @json($corporations->pluck('corporation_id'));
+    const UNSORTED = 'unsorted';
+    const UNPLACED = 0;
 
-    let blueprintsTable;
-    let selectedCorporationId = null;
-    let selectedCategory = null;
+    let library = null;
+    let latestRequest = 0;
+    // Where the page is: a shelf (its position, or UNSORTED) or a branch of
+    // the tree. Null is the top of either.
+    let mode = 'shelves';
+    let shelf = null;
+    let branch = null;
 
-    function escapeHtml(text) {
-        if (text === null || text === undefined) return '';
-        const map = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        };
-        return text.toString().replace(/[&<>"']/g, function(m) { return map[m]; });
+    function escapeHtml(value) {
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, m => map[m]);
     }
-    
-    // Initialize DataTable (empty initially)
-    blueprintsTable = $('#blueprintsTable').DataTable({
+
+    function say(key, values) {
+        return Object.entries(values || {}).reduce((line, [name, value]) => line.replace(':' + name, value), text[key]);
+    }
+
+    function sayCount(key, count) {
+        return say(count === 1 ? key + '_one' : key, { count: count });
+    }
+
+    // Private windows can refuse storage; the page then just forgets.
+    function remember(key, value) {
+        try { localStorage.setItem('blueprint-manager.' + key, value); } catch (e) {}
+    }
+
+    function recall(key) {
+        try { return localStorage.getItem('blueprint-manager.' + key); } catch (e) { return null; }
+    }
+
+    const table = $('#libraryTable').DataTable({
         data: [],
-        columns: [
-            { data: 'type_name' },
-            { data: 'category' },
-            { data: 'is_bpo' },
-            { data: 'quantity' },
-            { data: 'me_stats' },
-            { data: 'te_stats' },
-            { data: 'runs' },
-            { data: 'research' }
-        ],
+        dom: 'rt<"d-flex justify-content-between align-items-center flex-wrap"lip>',
         order: [[0, 'asc']],
         pageLength: 25,
-        responsive: true,
-        columnDefs: [
-            {
-                targets: 2, // Type column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        return data ? '<span class="badge badge-bpo">BPO</span>' : '<span class="badge badge-bpc">BPC</span>';
-                    }
-                    return data ? 'BPO' : 'BPC';
-                }
-            },
-            {
-                targets: 1, // Category column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        return '<span class="category-badge">' + escapeHtml(data) + '</span>';
-                    }
-                    return data;
-                }
-            },
-            {
-                targets: 3, // Quantity column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        let html = '<span class="quantity-badge">' + data + '</span>';
-                        if (row.locations > 1) {
-                            html += ' <small class="text-muted">(' + row.locations + ' locations)</small>';
-                        }
-                        return html;
-                    }
-                    return data;
-                }
-            },
-            {
-                targets: 4, // ME stats column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        if (row.me_min === row.me_max) {
-                            return '<span class="stat-badge"><i class="fas fa-cog"></i> ' + row.me_min + '</span>';
-                        } else {
-                            return '<span class="stat-badge"><i class="fas fa-cog"></i> ' + row.me_min + '-' + row.me_max + ' (avg: ' + row.me_avg + ')</span>';
-                        }
-                    }
-                    return row.me_avg;
-                }
-            },
-            {
-                targets: 5, // TE stats column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        if (row.te_min === row.te_max) {
-                            return '<span class="stat-badge"><i class="fas fa-clock"></i> ' + row.te_min + '</span>';
-                        } else {
-                            return '<span class="stat-badge"><i class="fas fa-clock"></i> ' + row.te_min + '-' + row.te_max + ' (avg: ' + row.te_avg + ')</span>';
-                        }
-                    }
-                    return row.te_avg;
-                }
-            },
-            {
-                targets: 6, // Runs column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        if (row.is_bpo) {
-                            return '<span class="text-muted">-</span>';
-                        } else if (data && data.length > 0) {
-                            return '<span class="stat-badge">' + data.join(', ') + '</span>';
-                        } else {
-                            return '<span class="text-muted">N/A</span>';
-                        }
-                    }
-                    return data;
-                }
-            },
-            {
-                targets: 7, // Research column
-                render: function(data, type, row) {
-                    if (type === 'display') {
-                        if (row.has_research) {
-                            return '<span class="research-indicator"><i class="fas fa-flask"></i> In Research</span>';
-                        }
-                        return '<span class="text-muted">-</span>';
-                    }
-                    return row.has_research ? 'In Research' : '';
-                }
-            }
-        ],
-        createdRow: function(row, data, dataIndex) {
-            $(row).addClass('clickable-row');
-            $(row).attr('data-type-id', data.type_id);
-        }
+        deferRender: true,
+        responsive: false,
+        autoWidth: false,
+        columns: [
+            { data: 'name', render: (name, type, row) => type === 'display' ? nameCell(row) : name },
+            { data: 'shelves', render: (shelves, type) => type === 'display' ? shelves.map(name => '<span class="category-badge">' + escapeHtml(name) + '</span>').join(' ') : shelves.join(', ') },
+            { data: 'me', render: levelCell },
+            { data: 'te', render: levelCell },
+            { data: 'runs', render: (runs, type) => type === 'display' ? runsCell(runs) : (runs.length ? runs[runs.length - 1] : -1) },
+            { data: 'free', render: (free, type, row) => type === 'display' ? stockCell(row) : free }
+        ]
     });
 
-    // Corporation selector change
-    $('#corporationSelect').on('change', function() {
-        selectedCorporationId = $(this).val();
-        
-        if (selectedCorporationId) {
-            $('#categorySelect').prop('disabled', false);
-            $('#loadBlueprintsBtn').prop('disabled', false);
-            loadCategories();
-            loadBlueprints();
+    function nameCell(row) {
+        const art = row.copies ? 'bpc' : 'bp';
+        return '<button type="button" class="library-expand" aria-expanded="false" aria-label="' + escapeHtml(row.name) + '"><i class="fas fa-chevron-right"></i></button>'
+            + '<img class="library-icon" src="https://images.evetech.net/types/' + row.id + '/' + art + '?size=32" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'
+            + escapeHtml(row.name);
+    }
+
+    function levelCell(levels, type) {
+        if (type !== 'display') return levels[1];
+        return levels[0] === levels[1] ? levels[0] : levels[0] + '-' + levels[1];
+    }
+
+    function runsCell(runs) {
+        if (!runs.length) return '<span class="text-muted">-</span>';
+        return runs.length > 3 ? runs[0] + '-' + runs[runs.length - 1] : runs.join(', ');
+    }
+
+    function badge(kind, line, title) {
+        return '<span class="stock-badge stock-' + kind + '"' + (title ? ' title="' + escapeHtml(title) + '"' : '') + '>' + escapeHtml(line) + '</span>';
+    }
+
+    function stockCell(row) {
+        const badges = [row.free ? badge('free', say('available', { count: row.free })) : badge('none', text.none_free)];
+        if (row.busy) badges.push(badge('busy', say('in_job', { count: row.busy })));
+        if (row.originals) badges.push(badge('original', sayCount('originals', row.originals)));
+
+        const copying = row.jobs.find(job => job.kind === 'copying');
+        const research = row.jobs.find(job => job.kind !== 'copying');
+        if (copying) badges.push(badge('copying', say('copying', { time: timeLeft(copying.end) }), localTime(copying.end)));
+        if (research) badges.push(badge('research', text.researching, localTime(research.end)));
+
+        return badges.join(' ');
+    }
+
+    function timeLeft(end) {
+        const minutes = Math.floor((end * 1000 - Date.now()) / 60000);
+        if (minutes <= 0) return text.ready;
+        const days = Math.floor(minutes / 1440);
+        const hours = Math.floor(minutes % 1440 / 60);
+        if (days) return days + 'd ' + hours + 'h';
+        return hours ? hours + 'h ' + minutes % 60 + 'm' : minutes + 'm';
+    }
+
+    function localTime(seconds) {
+        return new Date(seconds * 1000).toLocaleString();
+    }
+
+    // The line under a type: one row per variant, then its running jobs.
+    function variantRows(row) {
+        let html = '<table class="library-variants"><tbody>';
+        row.variants.forEach(function(variant) {
+            const stock = [];
+            if (variant.free) stock.push(variant.original ? badge('original', sayCount('originals', variant.free)) : badge('free', say('available', { count: variant.free })));
+            if (variant.busy) stock.push(badge('busy', say('in_job', { count: variant.busy })));
+
+            html += '<tr>'
+                + '<td>ME ' + variant.me + '</td>'
+                + '<td>TE ' + variant.te + '</td>'
+                + '<td>' + escapeHtml(variant.original ? text.original : sayCount('runs', variant.runs)) + '</td>'
+                + '<td>' + stock.join(' ') + '</td>'
+                + '<td class="text-muted">' + variant.containers.map(escapeHtml).join(', ') + '</td>'
+                + '</tr>';
+        });
+        html += '</tbody></table>';
+
+        row.jobs.forEach(function(job) {
+            const done = Math.min(100, Math.max(0, Math.round((Date.now() / 1000 - job.start) / Math.max(1, job.end - job.start) * 100)));
+            const line = job.kind === 'copying'
+                ? say('job_copying', { copies: job.copies, runs: sayCount('runs', job.runs) })
+                : say('job_' + job.kind, { from: job.from === null ? '?' : job.from, to: job.to === null ? '?' : job.to });
+            html += '<div class="library-job"><span>' + escapeHtml(line) + '</span>'
+                + '<div class="progress"><div class="progress-bar" style="width: ' + done + '%"></div></div>'
+                + '<span class="text-muted" title="' + escapeHtml(localTime(job.end)) + '">'
+                + escapeHtml(job.end * 1000 <= Date.now() ? text.ready : say('left', { time: timeLeft(job.end) })) + '</span></div>';
+        });
+
+        return html;
+    }
+
+    $('#libraryTable tbody').on('click', 'tr', function() {
+        const row = table.row(this);
+        if (!row.data()) return;
+
+        const open = !row.child.isShown();
+        if (open) {
+            row.child(variantRows(row.data()), 'library-detail').show();
         } else {
-            $('#categorySelect').prop('disabled', true).html('<option value="">-- {{ trans('blueprint-manager::common.all_categories') }} --</option>');
-            $('#loadBlueprintsBtn').prop('disabled', true);
-            blueprintsTable.clear().draw();
-            updateTableMessage('{{ trans('blueprint-manager::common.select_corporation') }}');
+            row.child.hide();
         }
+        $(this).toggleClass('library-open', open).find('.library-expand').attr('aria-expanded', open);
     });
 
-    // Category selector change
-    $('#categorySelect').on('change', function() {
-        selectedCategory = $(this).val();
-        if (selectedCorporationId) {
-            loadBlueprints();
+    function lineage(id) {
+        const path = [];
+        while (id !== null && library.branches[id]) {
+            path.unshift(id);
+            id = library.branches[id].parent;
         }
-    });
+        return path;
+    }
 
-    // Refresh button
-    $('#loadBlueprintsBtn').on('click', function() {
-        if (selectedCorporationId) {
-            loadBlueprints();
-        }
-    });
+    function shelfName(position) {
+        return position === UNSORTED || position === null ? text.unsorted : library.shelves[position];
+    }
 
-    // Load categories for selected corporation
-    function loadCategories() {
-        $.ajax({
-            url: '{{ route('blueprint-manager.library.categories', '') }}/' + selectedCorporationId,
-            method: 'GET',
-            success: function(response) {
-                if (response.success) {
-                    let html = '<option value="">-- {{ trans('blueprint-manager::common.all_categories') }} --</option>';
-                    $.each(response.categories, function(category, count) {
-                        const safe = escapeHtml(category);
-                        html += '<option value="' + safe + '">' + safe + ' (' + escapeHtml(count) + ')</option>';
-                    });
-                    $('#categorySelect').html(html);
+    function shelfOf(variant) {
+        return variant.shelf === null ? UNSORTED : variant.shelf;
+    }
+
+    // One table row out of the variants that belong where the page is.
+    function toRow(type, variants) {
+        const copies = variants.filter(variant => !variant.original);
+        const sum = (list, field) => list.reduce((total, variant) => total + variant[field], 0);
+        const range = field => [Math.min(...variants.map(v => v[field])), Math.max(...variants.map(v => v[field]))];
+
+        return {
+            id: type.id,
+            name: type.name,
+            jobs: type.jobs,
+            variants: variants,
+            shelves: [...new Set(variants.map(variant => shelfName(variant.shelf)))],
+            me: range('me'),
+            te: range('te'),
+            runs: [...new Set(copies.map(variant => variant.runs))].sort((a, b) => a - b),
+            copies: copies.length,
+            free: sum(copies, 'free'),
+            busy: sum(variants, 'busy'),
+            originals: sum(variants.filter(variant => variant.original), 'free')
+        };
+    }
+
+    function currentRows(term) {
+        const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+        const rows = [];
+
+        library.types.forEach(function(type) {
+            let variants = type.variants;
+
+            if (words.length) {
+                const name = type.name.toLowerCase();
+                if (!words.every(word => name.includes(word))) return;
+            } else if (mode === 'shelves' && shelf !== null) {
+                variants = variants.filter(variant => shelfOf(variant) === shelf);
+            } else if (mode === 'tree' && branch !== null) {
+                if (branch === UNPLACED ? type.branch !== UNPLACED : !lineage(type.branch).includes(branch)) return;
+            }
+
+            if (variants.length) rows.push(toRow(type, variants));
+        });
+
+        return rows;
+    }
+
+    function tiles() {
+        const found = new Map();
+        const count = function(key, name, free) {
+            const tile = found.get(key) || { key: key, name: name, types: 0, free: 0 };
+            tile.types++;
+            tile.free += free;
+            found.set(key, tile);
+        };
+        const freeCopies = variants => variants.reduce((total, v) => total + (v.original ? 0 : v.free), 0);
+
+        library.types.forEach(function(type) {
+            if (mode === 'shelves') {
+                if (shelf !== null) return;
+                new Set(type.variants.map(shelfOf)).forEach(position =>
+                    count(position, shelfName(position), freeCopies(type.variants.filter(v => shelfOf(v) === position))));
+                return;
+            }
+
+            const path = lineage(type.branch);
+            if (branch === null) {
+                const top = path.length ? path[0] : UNPLACED;
+                count(top, top === UNPLACED ? text.other : library.branches[top].name, freeCopies(type.variants));
+            } else {
+                const at = path.indexOf(branch);
+                if (at !== -1 && at < path.length - 1) {
+                    count(path[at + 1], library.branches[path[at + 1]].name, freeCopies(type.variants));
                 }
-            },
-            error: function() {
-                showAlert('danger', 'Failed to load categories');
             }
         });
+
+        // Whatever has no place of its own goes last.
+        const last = tile => tile.key === UNSORTED || (mode === 'tree' && tile.key === UNPLACED) ? 1 : 0;
+        return [...found.values()].sort((a, b) => last(a) - last(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
     }
 
-    // Load blueprints
-    function loadBlueprints() {
-        const btn = $('#loadBlueprintsBtn');
-        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> {{ trans('blueprint-manager::common.loading') }}');
-        
-        updateTableMessage('{{ trans('blueprint-manager::common.loading') }}');
+    function trail() {
+        const steps = [{ key: '', name: text.all }];
+        if (mode === 'shelves' && shelf !== null) steps.push({ key: shelf, name: shelfName(shelf) });
+        if (mode === 'tree' && branch === UNPLACED) steps.push({ key: UNPLACED, name: text.other });
+        if (mode === 'tree' && branch) lineage(branch).forEach(id => steps.push({ key: id, name: library.branches[id].name }));
+        return steps;
+    }
 
-        $.ajax({
-            url: '{{ route('blueprint-manager.library.data', '') }}/' + selectedCorporationId,
-            method: 'GET',
-            data: { category: selectedCategory || '' },
-            success: function(response) {
-                if (response.success) {
-                    blueprintsTable.clear();
-                    if (response.data.length > 0) {
-                        blueprintsTable.rows.add(response.data).draw();
-                    } else {
-                        updateTableMessage('{{ trans('blueprint-manager::common.no_blueprints') }}');
-                    }
-                } else {
-                    showAlert('danger', response.message);
-                    updateTableMessage('Error loading blueprints');
-                }
-            },
-            error: function(xhr) {
-                const errorMsg = xhr.responseJSON?.message || 'Failed to load blueprints';
-                showAlert('danger', errorMsg);
-                updateTableMessage('Error loading blueprints');
-            },
-            complete: function() {
-                btn.prop('disabled', false).html('<i class="fas fa-sync"></i> {{ trans('blueprint-manager::common.refresh') }}');
-            }
+    function show() {
+        const term = $('#librarySearch').val().trim();
+        const rows = currentRows(term);
+        const steps = trail();
+
+        $('.library-modes .btn').each(function() {
+            $(this).toggleClass('active', $(this).data('mode') === mode).attr('aria-pressed', $(this).data('mode') === mode);
         });
+
+        // A search looks through the whole library, wherever the page is.
+        $('#libraryTrail').toggle(!term && steps.length > 1).html(steps.map((step, i) => i === steps.length - 1
+            ? '<span aria-current="page">' + escapeHtml(step.name) + '</span>'
+            : '<button type="button" data-key="' + step.key + '">' + escapeHtml(step.name) + '</button>').join('<i class="fas fa-angle-right"></i>'));
+
+        $('#libraryTiles').toggle(!term).html(term ? '' : tiles().map(tile =>
+            '<button type="button" class="library-tile" data-key="' + tile.key + '">'
+            + '<strong>' + escapeHtml(tile.name) + '</strong>'
+            + '<span>' + escapeHtml(sayCount('types', tile.types)) + '</span>'
+            + '<span>' + escapeHtml(tile.free ? say('available', { count: tile.free }) : text.none_free) + '</span>'
+            + '</button>').join(''));
+
+        $('#libraryTableHolder').toggle(rows.length > 0);
+        message(rows.length ? null : 'fa-book-open', term ? text.empty_search : text.empty);
+        table.clear().rows.add(rows).draw();
     }
 
-    // Update table message
-    function updateTableMessage(message) {
-        blueprintsTable.clear().draw();
-        $('#blueprintsTable tbody').html(
-            '<tr><td colspan="8" class="text-center text-muted"><i class="fas fa-info-circle"></i> ' + escapeHtml(message) + '</td></tr>'
-        );
+    function message(icon, line) {
+        $('#libraryMessage').toggle(icon !== null);
+        if (icon !== null) $('#libraryMessage').html('<i class="fas ' + icon + '"></i><p>' + escapeHtml(line) + '</p>');
     }
 
-    // Row click - show details
-    $('#blueprintsTable tbody').on('click', 'tr.clickable-row', function() {
-        const typeId = $(this).data('type-id');
-        const typeName = $(this).find('td:first').text();
-        
-        if (typeId && selectedCorporationId) {
-            showBlueprintDetails(typeId, typeName);
+    function goTo(key) {
+        if (mode === 'shelves') {
+            shelf = key === '' ? null : (key === UNSORTED ? UNSORTED : Number(key));
+        } else {
+            branch = key === '' ? null : Number(key);
         }
+        show();
+    }
+
+    $('#libraryTiles').on('click', '.library-tile', function() { goTo($(this).attr('data-key')); });
+    $('#libraryTrail').on('click', 'button', function() { goTo($(this).attr('data-key')); });
+    $('#librarySearch').on('input', function() { if (library) show(); });
+
+    $('.library-modes .btn').on('click', function() {
+        mode = $(this).data('mode');
+        shelf = null;
+        branch = null;
+        $('#librarySearch').val('');
+        remember('library-mode', mode);
+        if (library) show();
     });
 
-    // Show blueprint details modal
-    function showBlueprintDetails(typeId, typeName) {
-        $('#modalBlueprintName').text(typeName);
-        $('#blueprintDetailsContent').html(
-            '<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p>{{ trans('blueprint-manager::common.loading') }}</p></div>'
-        );
-        $('#blueprintDetailsModal').modal('show');
+    $('#librarySwitcher').on('change', function() {
+        remember('library', $(this).val());
+        load($(this).val());
+    });
 
-        $.ajax({
-            url: '{{ route('blueprint-manager.library.details', ['', '']) }}/' + selectedCorporationId + '/' + typeId,
-            method: 'GET',
-            success: function(response) {
-                if (response.success) {
-                    renderBlueprintDetails(response);
-                } else {
-                    $('#blueprintDetailsContent').html(
-                        '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> ' + escapeHtml(response.message) + '</div>'
-                    );
-                }
-            },
-            error: function(xhr) {
-                const errorMsg = xhr.responseJSON?.message || 'Failed to load details';
-                $('#blueprintDetailsContent').html(
-                    '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> ' + escapeHtml(errorMsg) + '</div>'
-                );
-            }
-        });
+    function load(corporationId) {
+        const request = ++latestRequest;
+        library = null;
+        shelf = null;
+        branch = null;
+        $('#libraryTiles, #libraryTrail').empty();
+        $('#libraryTableHolder, #libraryDivisionsHint').hide();
+        message('fa-spinner fa-spin', '{{ trans('blueprint-manager::common.loading') }}');
+
+        $.ajax({ url: dataUrl.replace('__CORP__', corporationId), method: 'GET' })
+            .done(function(response) {
+                if (request !== latestRequest) return;
+                library = response;
+                // Without a single shelf the tree is the only useful way in.
+                mode = library.shelves.length ? (recall('library-mode') === 'tree' ? 'tree' : 'shelves') : 'tree';
+                $('#libraryDivisionsHint').toggle(!library.divisions_picked);
+                show();
+            })
+            .fail(function(xhr) {
+                if (request !== latestRequest) return;
+                message('fa-exclamation-triangle', (xhr.responseJSON && xhr.responseJSON.message) || text.failed);
+            });
     }
 
-    // Render blueprint details
-    function renderBlueprintDetails(data) {
-        let html = '';
-
-        // Research jobs section
-        if (data.research_jobs && data.research_jobs.length > 0) {
-            html += '<div class="location-group">';
-            html += '<div class="location-header"><i class="fas fa-flask"></i> Active Research Jobs</div>';
-            data.research_jobs.forEach(function(job) {
-                const progress = Number(job.progress) || 0;
-                html += '<div class="blueprint-item">';
-                html += '<strong>' + escapeHtml(job.activity) + ':</strong> ' + escapeHtml(job.description) + '<br>';
-                html += '<small>Time Remaining: ' + escapeHtml(job.time_remaining) + '</small>';
-                html += '<div class="research-progress">';
-                html += '<div class="research-progress-bar" style="width: ' + progress + '%">' + progress + '%</div>';
-                html += '</div>';
-                html += '</div>';
-            });
-            html += '</div>';
-        }
-
-        // Locations section
-        html += '<h6>Locations (' + data.locations.length + ')</h6>';
-        data.locations.forEach(function(location) {
-            html += '<div class="location-group">';
-            html += '<div class="location-header">';
-            html += '<i class="fas fa-box"></i> ' + escapeHtml(location.container_name);
-            html += ' <span class="badge badge-secondary ml-2">' + escapeHtml(location.quantity) + ' blueprints</span>';
-            html += '</div>';
-
-            location.blueprints.forEach(function(bp) {
-                html += '<div class="blueprint-item">';
-                html += '<div class="stats-group">';
-                html += '<span class="stat-badge"><i class="fas fa-cog"></i> ME: ' + escapeHtml(bp.material_efficiency) + '</span>';
-                html += '<span class="stat-badge"><i class="fas fa-clock"></i> TE: ' + escapeHtml(bp.time_efficiency) + '</span>';
-                if (bp.runs !== -1) {
-                    html += '<span class="stat-badge"><i class="fas fa-redo"></i> Runs: ' + escapeHtml(bp.runs) + '</span>';
-                }
-                html += '<span class="stat-badge"><i class="fas fa-layer-group"></i> Qty: ' + escapeHtml(bp.quantity) + '</span>';
-                html += '</div>';
-                html += '</div>';
-            });
-            html += '</div>';
-        });
-
-        $('#blueprintDetailsContent').html(html);
-    }
-
-    // Helper function to show alerts
-    function showAlert(type, message) {
-        const alert = $('<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
-            '<i class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-triangle') + '"></i> ' +
-            escapeHtml(message) +
-            '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
-            '<span aria-hidden="true">&times;</span>' +
-            '</button>' +
-            '</div>');
-        
-        $('.container-fluid').prepend(alert);
-        
-        // Auto-dismiss after 5 seconds
-        setTimeout(function() {
-            alert.fadeOut(function() {
-                $(this).remove();
-            });
-        }, 5000);
-    }
+    const remembered = Number(recall('library'));
+    const start = available.map(Number).includes(remembered) ? remembered : {{ (int) $defaultCorporationId }};
+    $('#librarySwitcher').val(start);
+    load(start);
 });
 </script>
+@endif
 @endpush

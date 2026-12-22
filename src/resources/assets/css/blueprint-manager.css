@@ -1258,8 +1258,11 @@
     padding: 0.5rem;
 }
 
-/* List group items (preserved) */
+/* List group items (preserved). Bootstrap paints them white. */
 .blueprint-manager-wrapper .list-group-item {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: var(--bp-text-light);
     transition: background-color 0.2s ease;
 }
 
@@ -2785,6 +2788,259 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     .chart-container {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+}
+
+/* ============================================
+   Blueprint Library
+   ============================================ */
+.blueprint-manager-wrapper .library-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* AdminLTE clears the header with a pseudo-element, which flex would count as an item. */
+.blueprint-manager-wrapper .library-header::after {
+    display: none;
+}
+
+.blueprint-manager-wrapper .library-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.blueprint-manager-wrapper .library-switcher label {
+    margin: 0;
+    white-space: nowrap;
+    font-weight: 400;
+}
+
+.blueprint-manager-wrapper .library-switcher select {
+    min-width: 220px;
+}
+
+.blueprint-manager-wrapper .library-owner {
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .library-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.blueprint-manager-wrapper .library-search {
+    position: relative;
+    flex: 1 1 260px;
+}
+
+.blueprint-manager-wrapper .library-search i {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--bp-text-muted);
+    pointer-events: none;
+}
+
+.blueprint-manager-wrapper .library-search input.form-control {
+    padding-left: 2.4rem;
+}
+
+.blueprint-manager-wrapper .library-modes .btn {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(102, 126, 234, 0.35);
+    color: var(--bp-text-light);
+}
+
+.blueprint-manager-wrapper .library-modes .btn:hover {
+    background: rgba(102, 126, 234, 0.15);
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .library-modes .btn.active {
+    background: linear-gradient(135deg, var(--bp-primary-start) 0%, var(--bp-primary-end) 100%);
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .library-trail {
+    margin-bottom: 0.75rem;
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .library-trail i {
+    margin: 0 0.5rem;
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .library-trail button {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #8fa2f5;
+}
+
+.blueprint-manager-wrapper .library-trail button:hover {
+    color: var(--bp-text-white);
+    text-decoration: underline;
+}
+
+.blueprint-manager-wrapper .library-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.blueprint-manager-wrapper .library-tiles:empty {
+    margin-bottom: 0;
+}
+
+.blueprint-manager-wrapper .library-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.85rem 1rem;
+    text-align: left;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(0, 0, 0, 0.25) 100%);
+    border: 1px solid rgba(102, 126, 234, 0.3);
+    border-radius: var(--bp-radius-md);
+    color: var(--bp-text-muted);
+    font-size: 0.85rem;
+    transition: border-color var(--bp-transition-fast), background-color var(--bp-transition-fast);
+}
+
+.blueprint-manager-wrapper .library-tile strong {
+    color: var(--bp-text-white);
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.blueprint-manager-wrapper .library-tile:hover {
+    border-color: var(--bp-primary-start);
+    background-color: rgba(102, 126, 234, 0.12);
+}
+
+.blueprint-manager-wrapper .library-tile:focus-visible,
+.blueprint-manager-wrapper .library-trail button:focus-visible,
+.blueprint-manager-wrapper .library-expand:focus-visible {
+    outline: 2px solid var(--bp-primary-start);
+    outline-offset: 2px;
+}
+
+.blueprint-manager-wrapper #libraryTable > tbody > tr:not(.library-detail) {
+    cursor: pointer;
+}
+
+.blueprint-manager-wrapper #libraryTable td {
+    vertical-align: middle;
+}
+
+.blueprint-manager-wrapper .library-expand {
+    background: none;
+    border: 0;
+    padding: 0 0.5rem 0 0;
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .library-expand i {
+    transition: transform var(--bp-transition-fast);
+}
+
+.blueprint-manager-wrapper .library-open .library-expand i {
+    transform: rotate(90deg);
+}
+
+.blueprint-manager-wrapper .library-icon {
+    width: 32px;
+    height: 32px;
+    margin-right: 0.6rem;
+    border-radius: var(--bp-radius-sm);
+}
+
+.blueprint-manager-wrapper .category-badge,
+.blueprint-manager-wrapper .stock-badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.blueprint-manager-wrapper .category-badge {
+    background: rgba(102, 126, 234, 0.15);
+    border-color: rgba(102, 126, 234, 0.35);
+    color: #c3ccfa;
+}
+
+.blueprint-manager-wrapper .stock-free {
+    background: rgba(81, 207, 102, 0.15);
+    border-color: rgba(81, 207, 102, 0.4);
+    color: var(--bp-blueprint-copy);
+}
+
+.blueprint-manager-wrapper .stock-original {
+    background: rgba(93, 173, 226, 0.15);
+    border-color: rgba(93, 173, 226, 0.4);
+    color: var(--bp-blueprint-original);
+}
+
+.blueprint-manager-wrapper .stock-none,
+.blueprint-manager-wrapper .stock-busy {
+    background: rgba(156, 163, 175, 0.12);
+    border-color: rgba(156, 163, 175, 0.35);
+    color: #b8bec9;
+}
+
+.blueprint-manager-wrapper .stock-copying {
+    background: rgba(255, 193, 7, 0.12);
+    border-color: rgba(255, 193, 7, 0.4);
+    color: #ffd43b;
+}
+
+.blueprint-manager-wrapper .stock-research {
+    background: rgba(118, 75, 162, 0.3);
+    border-color: rgba(157, 116, 201, 0.55);
+    color: #d9c2f0;
+}
+
+.blueprint-manager-wrapper .library-variants {
+    margin: 0.25rem 0 0.5rem 1.4rem;
+}
+
+.blueprint-manager-wrapper .library-variants td {
+    padding: 0.25rem 1.25rem 0.25rem 0;
+    border: 0;
+}
+
+.blueprint-manager-wrapper .library-job {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.5rem 1.4rem;
+}
+
+.blueprint-manager-wrapper .library-job .progress {
+    flex: 0 1 180px;
+    height: 0.5rem;
+}
+
+@media (max-width: 576px) {
+    .blueprint-manager-wrapper .library-switcher,
+    .blueprint-manager-wrapper .library-switcher select,
+    .blueprint-manager-wrapper .library-modes {
+        width: 100%;
+    }
+
+    .blueprint-manager-wrapper .library-tiles {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     }
 }
 
