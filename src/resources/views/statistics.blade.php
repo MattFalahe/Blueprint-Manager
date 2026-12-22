@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::menu.statistics'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=6">
 @endpush
 
 
@@ -61,9 +61,9 @@
                 <label for="timeFilter" class="form-label">Time Period</label>
                 <select id="timeFilter" class="form-select">
                     <option value="7">Last 7 Days</option>
-                    <option value="30" selected>Last 30 Days</option>
+                    <option value="30">Last 30 Days</option>
                     <option value="90">Last 90 Days</option>
-                    <option value="0">All Time</option>
+                    <option value="0" selected>All Time</option>
                 </select>
             </div>
             <div class="col-md-4">
@@ -80,7 +80,7 @@
             <div class="stat-card">
                 <h3>Total Requests</h3>
                 <div class="stat-value" id="totalRequests">-</div>
-                <div class="stat-label">All time requests</div>
+                <div class="stat-label">In the period picked</div>
             </div>
         </div>
         <div class="col-md-3">
@@ -104,6 +104,43 @@
                 <div class="stat-label">Monthly activity</div>
             </div>
         </div>
+    </div>
+
+    <!-- What went out -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <h3>Copies Delivered</h3>
+                <div class="stat-value" id="copiesDelivered">-</div>
+                <div class="stat-label">In the period picked</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <h3>ISK Quoted</h3>
+                <div class="stat-value" id="iskQuoted">-</div>
+                <div class="stat-label">Requests not rejected or cancelled</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <h3>ISK Delivered</h3>
+                <div class="stat-value" id="iskDelivered">-</div>
+                <div class="stat-label">Accepted contracts and hand-ins</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <h3>Typical Wait</h3>
+                <div class="stat-value" id="typicalWait">-</div>
+                <div class="stat-label">From sent to delivered, half were quicker</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-dark" id="classStats" style="display: none;">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-layer-group"></i> Most Requested Price Classes</h3></div>
+        <div class="card-body"><table class="table mb-0"><tbody id="classStatsBody"></tbody></table></div>
     </div>
 
     <!-- Status Breakdown -->
@@ -261,16 +298,40 @@ $(document).ready(function() {
     // Load all statistics
     function loadStatistics() {
         loadOverallStats();
+        loadDeliveryStats();
         loadCharacterStats();
         loadBlueprintStats();
     }
     
+    function filters() {
+        return { corporation_id: $('#corporationFilter').val(), days: $('#timeFilter').val() };
+    }
+
+    function shortIsk(value) {
+        const [size, unit] = value >= 1e12 ? [1e12, 'T'] : value >= 1e9 ? [1e9, 'B'] : value >= 1e6 ? [1e6, 'M'] : [1, ''];
+        return (value / size).toLocaleString(undefined, { maximumFractionDigits: 2 }) + unit;
+    }
+
+    function loadDeliveryStats() {
+        $.get('{{ route("blueprint-manager.statistics.delivery") }}', filters()).done(function(data) {
+            $('#copiesDelivered').text(data.copies.toLocaleString());
+            $('#iskQuoted').text(shortIsk(data.quoted)).attr('title', data.quoted.toLocaleString() + ' ISK');
+            $('#iskDelivered').text(shortIsk(data.delivered)).attr('title', data.delivered.toLocaleString() + ' ISK');
+            $('#typicalWait').text(data.hours === null ? '-' : data.hours >= 48 ? (data.hours / 24).toFixed(1) + ' days' : data.hours + ' h');
+            $('#classStats').toggle(data.classes.length > 0);
+            $('#classStatsBody').html(data.classes.map(item => '<tr><td>' + escapeHtml(item.name) + '</td><td class="text-right">' + item.copies.toLocaleString() + ' copies</td></tr>').join(''));
+        }).fail(function() {
+            $('#copiesDelivered, #iskQuoted, #iskDelivered, #typicalWait').text('?');
+        });
+    }
+
     // Load overall statistics
     function loadOverallStats() {
         console.log('Blueprint Manager: Loading overall statistics...');
         $.ajax({
             url: '{{ route("blueprint-manager.statistics.overall") }}',
             method: 'GET',
+            data: filters(),
             success: function(data) {
                 console.log('Blueprint Manager: Overall stats loaded successfully', data);
                 $('#totalRequests').text(data.total_requests.toLocaleString());
@@ -305,6 +366,7 @@ $(document).ready(function() {
         $.ajax({
             url: '{{ route("blueprint-manager.statistics.characters") }}',
             method: 'GET',
+            data: filters(),
             success: function(data) {
                 console.log('Blueprint Manager: Character stats loaded successfully', data);
                 const tbody = $('#characterStatsBody');
@@ -392,6 +454,7 @@ $(document).ready(function() {
         $.ajax({
             url: '{{ route("blueprint-manager.statistics.blueprints") }}',
             method: 'GET',
+            data: filters(),
             success: function(data) {
                 console.log('Blueprint Manager: Blueprint stats loaded successfully', data);
                 const tbody = $('#blueprintStatsBody');
@@ -479,6 +542,7 @@ $(document).ready(function() {
     });
     
     // Refresh button
+    $('#corporationFilter, #timeFilter').on('change', loadStatistics);
     $('#refreshStats').on('click', function() {
         loadStatistics();
     });

@@ -4,6 +4,8 @@ namespace BlueprintManager\Services;
 
 use BlueprintManager\Models\BlueprintContainerConfig;
 use BlueprintManager\Models\BlueprintDetectionSettings;
+use BlueprintManager\Models\Hold;
+use BlueprintManager\Models\Programme;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -38,10 +40,133 @@ class LibraryStockService
     }
 
     /**
-     * The whole library, ready for the page.
+     * The library as one user sees it: what others hold taken off, what they
+     * hold themselves marked, prices and what can be ordered added.
+     */
+    public function page(int $corporationId, int $userId): array
+    {
+        $library = $this->library($corporationId);
+        $programme = Programme::ofCorporation($corporationId);
+        $scope = $programme->order_scope ?? Programme::ORDER_SHOWN;
+        $prices = $programme ? PriceList::forProgramme($programme, $this->treeService->tree()) : null;
+        $minimums = $programme ? new StockMinimums($programme, $prices) : null;
+        $holds = Hold::counting()->where('corporation_id', $corporationId)->get(['item_id', 'kind', 'user_id'])->keyBy('item_id');
+
+        $types = $scope === Programme::ORDER_ALL ? array_merge($library['types'], $library['unseen']) : $library['types'];
+
+        foreach ($types as &$type) {
+            $master = $scope === Programme::ORDER_NONE ? null : ($library['masters'][$type['id']] ?? null);
+            $rates = $prices ? $prices->rates($type['id']) : null;
+            $free = 0;
+
+            foreach ($type['variants'] as &$variant) {
+                if (!$variant['original']) {
+                    $variant = $this->countHolds($variant, $holds, $userId);
+                    $variant['price'] = $prices ? $prices->price($type['id'], 1, $variant['runs'], $variant['me'], $variant['te']) : null;
+                    $free += $variant['free'];
+                }
+                unset($variant['items']);
+            }
+            unset($variant);
+
+            $type['order'] = $master === null ? null : [
+                'me' => $master['me'],
+                'te' => $master['te'],
+                'max' => $rates['max_runs'] ?? null,
+                'per_copy' => $rates['per_copy'] ?? null,
+                'per_run' => $rates['per_run'] ?? null,
+                'percent' => $rates ? $prices->percent('me', $master['me']) * $prices->percent('te', $master['te']) / 100 : null,
+            ];
+            $type['low'] = $minimums !== null && $free < $minimums->of($type['id'], isset($library['masters'][$type['id']]));
+        }
+        unset($type);
+
+        // The tree needs the branches of everything on the page.
+        $branches = $library['branches'];
+        if ($scope === Programme::ORDER_ALL) {
+            $branches += $library['unseen_branches'];
+        }
+
+        return [
+            'shelves' => $library['shelves'],
+            'branches' => $branches,
+            'types' => $types,
+            'divisions_picked' => $library['divisions_picked'],
+            'programme' => $programme ? ['open' => $programme->enabled, 'step' => $programme->price_step] : null,
+        ];
+    }
+
+    private function countHolds(array $variant, Collection $holds, int $userId): array
+    {
+        $held = ['mine' => 0, 'baskets' => 0, 'pending' => 0];
+
+        foreach ($variant['items'] as $itemId) {
+            $hold = $holds->get($itemId);
+
+            if ($hold === null) {
+                continue;
+            }
+
+            $held[$hold->kind === Hold::REQUEST ? 'pending' : ($hold->user_id === $userId ? 'mine' : 'baskets')]++;
+        }
+
+        $variant['free'] -= array_sum($held);
+
+        // Nearly all are zero, and a library has thousands of these lines.
+        return $variant + array_filter($held);
+    }
+
+    /**
+     * Every free copy with these levels and runs, on whichever shelf. A held
+     * copy is still listed; the caller decides whose holds matter.
+     *
+     * @return int[] item ids
+     */
+    public function copies(int $corporationId, int $typeId, int $me, int $te, int $runs): array
+    {
+        $items = [];
+
+        foreach ($this->library($corporationId)['types'] as $type) {
+            if ($type['id'] !== $typeId) {
+                continue;
+            }
+
+            foreach ($type['variants'] as $variant) {
+                if (!$variant['original'] && $variant['me'] === $me && $variant['te'] === $te && $variant['runs'] === $runs) {
+                    $items = array_merge($items, $variant['items']);
+                }
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * The original copies would be made from, or null when members can't order
+     * this blueprint.
+     *
+     * @return array{me: int, te: int}|null
+     */
+    public function orderable(int $corporationId, int $typeId, string $scope): ?array
+    {
+        $library = $this->library($corporationId);
+        $shown = in_array($typeId, array_column($library['types'], 'id'), true);
+
+        if ($scope === Programme::ORDER_NONE || ($scope === Programme::ORDER_SHOWN && !$shown)) {
+            return null;
+        }
+
+        return $library['masters'][$typeId] ?? null;
+    }
+
+    /**
+     * The whole library, before anyone's holds.
      *
      * `shelves` are names, and a variant points at one by position (null is
      * unsorted). `branches` are the parts of the blueprint tree the types sit in.
+     * `masters` are the best original of every type the corporation owns, shown
+     * or not, and `unseen` the types it owns an original of but shows nothing of:
+     * neither may reach the browser unless the programme says so.
      */
     public function library(int $corporationId): array
     {
@@ -82,7 +207,7 @@ class LibraryStockService
             ])->all(),
         ];
 
-        return 'blueprint-manager:library:' . $corporationId . ':' . md5(json_encode($state));
+        return 'blueprint-manager:library:2:' . $corporationId . ':' . md5(json_encode($state));
     }
 
     private function build(int $corporationId, Collection $rules, ?array $divisions): array
@@ -93,12 +218,23 @@ class LibraryStockService
 
         $held = [];
         $levels = [];
+        $masters = [];
+        $formulas = array_flip($this->treeService->tree()['formulas']);
 
         foreach ($this->blueprints($corporationId) as $blueprint) {
             $job = $jobByBlueprint->get($blueprint->item_id);
 
             if ($job) {
                 $levels[$blueprint->item_id] = [(int) $blueprint->material_efficiency, (int) $blueprint->time_efficiency];
+            }
+
+            if ((int) $blueprint->runs === -1 && !isset($formulas[$blueprint->type_id])) {
+                $master = ['me' => (int) $blueprint->material_efficiency, 'te' => (int) $blueprint->time_efficiency];
+                $best = $masters[(int) $blueprint->type_id] ?? null;
+
+                if ($best === null || [$master['me'], $master['te']] > [$best['me'], $best['te']]) {
+                    $masters[(int) $blueprint->type_id] = $master;
+                }
             }
 
             // A blueprint in a job has no asset; the job knows where it came from.
@@ -123,7 +259,14 @@ class LibraryStockService
             $this->add($held, $blueprint, $original, $shelf, $container['name'] ?? null, $job !== null);
         }
 
-        return $this->present($held, $jobs, $levels, $divisions !== null);
+        $unseen = $this->present(array_fill_keys(array_keys(array_diff_key($masters, $held)), []), $jobs, $levels);
+
+        return $this->present($held, $jobs, $levels) + [
+            'divisions_picked' => $divisions !== null,
+            'masters' => $masters,
+            'unseen' => $unseen['types'],
+            'unseen_branches' => $unseen['branches'],
+        ];
     }
 
     /**
@@ -145,11 +288,16 @@ class LibraryStockService
             'free' => 0,
             'busy' => 0,
             'containers' => [],
+            'items' => [],
         ];
 
         // Unused originals stack, and only then is the quantity a count. ESI
         // sends -1 for a single original and -2 for a copy.
         $variant[$inJob ? 'busy' : 'free'] += max(1, (int) $blueprint->quantity);
+
+        if (!$inJob && !$original) {
+            $variant['items'][] = (int) $blueprint->item_id;
+        }
 
         if ($container !== null) {
             $variant['containers'][$container] = true;
@@ -158,7 +306,7 @@ class LibraryStockService
         $held[(int) $blueprint->type_id][$key] = $variant;
     }
 
-    private function present(array $held, Collection $jobs, array $levels, bool $divisionsPicked): array
+    private function present(array $held, Collection $jobs, array $levels): array
     {
         $tree = $this->treeService->tree();
         $names = $this->typeNames(array_keys($held));
@@ -201,7 +349,6 @@ class LibraryStockService
             'shelves' => $shelves,
             'branches' => $branches,
             'types' => $types,
-            'divisions_picked' => $divisionsPicked,
         ];
     }
 

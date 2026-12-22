@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=6">
 @endpush
 
 
@@ -202,13 +202,14 @@
                                 <th>{{ trans('blueprint-manager::common.notify_on_approved') }}</th>
                                 <th>{{ trans('blueprint-manager::common.notify_on_rejected') }}</th>
                                 <th>{{ trans('blueprint-manager::common.notify_on_fulfilled') }}</th>
+                                <th>{{ trans('blueprint-manager::common.notify_more') }}</th>
                                 <th>{{ trans('blueprint-manager::common.status') }}</th>
                                 <th>{{ trans('blueprint-manager::common.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody id="webhooksTableBody">
                             <tr>
-                                <td colspan="8" class="text-center">
+                                <td colspan="9" class="text-center">
                                     <i class="fas fa-spinner fa-spin"></i> {{ trans('blueprint-manager::common.loading') }}
                                 </td>
                             </tr>
@@ -584,6 +585,28 @@
                             </div>
                         </div>
 
+                        {{-- Off until someone wants them --}}
+                        @foreach(['ready', 'contract_flagged', 'stock_low', 'stock_summary'] as $event)
+                        <div class="border rounded p-3 mb-2">
+                            <div class="custom-control custom-checkbox mb-2">
+                                <input type="checkbox" class="custom-control-input" id="webhook_notify_{{ $event }}" name="notify_{{ $event }}">
+                                <label class="custom-control-label font-weight-bold" for="webhook_notify_{{ $event }}">
+                                    {{ trans('blueprint-manager::common.notify_on_' . $event) }}
+                                </label>
+                            </div>
+                            <div class="form-group mb-0">
+                                <label for="webhook_ping_role_{{ $event }}" class="small">Role to Ping (optional)</label>
+                                <select id="webhook_ping_role_{{ $event }}"
+                                        name="ping_role_{{ $event }}"
+                                        class="form-control form-control-sm role-ping-select"
+                                        data-placeholder="No role (no ping)"></select>
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-at"></i> {{ trans('blueprint-manager::common.notify_help_' . $event) }}
+                                </small>
+                            </div>
+                        </div>
+                        @endforeach
+
                         <small class="form-text text-muted mt-2">
                             <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Pick a role from the dropdown when a Discord role provider is installed.
                             You can also type a raw role ID and press Enter (enable Developer Mode in Discord, right-click a role, "Copy ID").
@@ -646,6 +669,10 @@
 @endsection
 
 @push('javascript')
+@php
+    $eventNames = collect(['ready', 'contract_flagged', 'stock_low', 'stock_summary'])
+        ->mapWithKeys(fn ($event) => [$event => trans('blueprint-manager::common.notify_on_' . $event)]);
+@endphp
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
 <script>
 $(document).ready(function() {
@@ -679,11 +706,14 @@ $(document).ready(function() {
     // ============================================================
     // Discord role picker (webhook role-ping fields)
     // ============================================================
+    const NEW_EVENTS = ['ready', 'contract_flagged', 'stock_low', 'stock_summary'];
+    const eventNames = @json($eventNames);
     const ROLE_PING_SELECTORS = [
         '#webhook_ping_role_created',
         '#webhook_ping_role_approved',
         '#webhook_ping_role_rejected',
-        '#webhook_ping_role_fulfilled'
+        '#webhook_ping_role_fulfilled',
+        ...NEW_EVENTS.map(event => '#webhook_ping_role_' + event)
     ];
     let discordRoles = [];          // [{id, name, color, source, ...}]
     let discordRolesById = {};      // id -> role
@@ -1312,7 +1342,7 @@ $(document).ready(function() {
         tbody.empty();
 
         if (webhooks.length === 0) {
-            tbody.append('<tr><td colspan="8" class="text-center">{{ trans("blueprint-manager::common.no_webhooks") }}</td></tr>');
+            tbody.append('<tr><td colspan="9" class="text-center">{{ trans("blueprint-manager::common.no_webhooks") }}</td></tr>');
             return;
         }
 
@@ -1334,6 +1364,7 @@ $(document).ready(function() {
                     <td class="text-center">${webhook.notify_approved ? checkIcon : timesIcon}</td>
                     <td class="text-center">${webhook.notify_rejected ? checkIcon : timesIcon}</td>
                     <td class="text-center">${webhook.notify_fulfilled ? checkIcon : timesIcon}</td>
+                    <td>${NEW_EVENTS.filter(event => webhook['notify_' + event]).map(event => escapeHtml(eventNames[event])).join('<br>') || timesIcon}</td>
                     <td>${statusBadge}</td>
                     <td>
                         <div class="btn-group btn-group-sm">
@@ -1361,6 +1392,7 @@ $(document).ready(function() {
         $('#webhook_notify_approved').prop('checked', true);
         $('#webhook_notify_rejected').prop('checked', true);
         $('#webhook_notify_fulfilled').prop('checked', true);
+        NEW_EVENTS.forEach(event => $('#webhook_notify_' + event).prop('checked', false));
         $('#webhook_enabled').prop('checked', true);
         
         // Clear all role ping fields (Select2-aware)
@@ -1386,6 +1418,10 @@ $(document).ready(function() {
             $('#webhook_notify_approved').prop('checked', webhook.notify_approved);
             $('#webhook_notify_rejected').prop('checked', webhook.notify_rejected);
             $('#webhook_notify_fulfilled').prop('checked', webhook.notify_fulfilled);
+            NEW_EVENTS.forEach(function (event) {
+                $('#webhook_notify_' + event).prop('checked', !!webhook['notify_' + event]);
+                setRolePingValue('#webhook_ping_role_' + event, webhook['ping_role_' + event]);
+            });
             $('#webhook_enabled').prop('checked', webhook.enabled);
             
             // Set role ping fields (Select2-aware; adds the option if the
@@ -1487,6 +1523,10 @@ $(document).ready(function() {
             notify_approved: $('#webhook_notify_approved').is(':checked'),
             notify_rejected: $('#webhook_notify_rejected').is(':checked'),
             notify_fulfilled: $('#webhook_notify_fulfilled').is(':checked'),
+            ...Object.fromEntries(NEW_EVENTS.flatMap(event => [
+                ['notify_' + event, $('#webhook_notify_' + event).is(':checked')],
+                ['ping_role_' + event, $('#webhook_ping_role_' + event).val() || null]
+            ])),
             ping_role_created: $('#webhook_ping_role_created').val() || null,
             ping_role_approved: $('#webhook_ping_role_approved').val() || null,
             ping_role_rejected: $('#webhook_ping_role_rejected').val() || null,

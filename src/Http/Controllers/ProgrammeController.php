@@ -1,0 +1,401 @@
+<?php
+
+namespace BlueprintManager\Http\Controllers;
+
+use BlueprintManager\Exceptions\Refused;
+use BlueprintManager\Models\Order;
+use BlueprintManager\Models\PriceClass;
+use BlueprintManager\Models\Programme;
+use BlueprintManager\Models\ProgrammeAccess;
+use BlueprintManager\Services\BlueprintAccessService;
+use BlueprintManager\Services\BlueprintTreeService;
+use BlueprintManager\Services\PriceList;
+use BlueprintManager\Services\ProgrammeMembers;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Programmes and their prices. Every change answers with the whole programme,
+ * so the page never shows something other than what was saved.
+ */
+class ProgrammeController extends Controller
+{
+    use ActsForCorporations;
+
+    private const MOST_ISK = 'numeric|min:0|max:999999999999999';
+
+    public function __construct(
+        private BlueprintAccessService $access,
+        private BlueprintTreeService $tree,
+        private ProgrammeMembers $members
+    ) {
+    }
+
+    public function index()
+    {
+        $corporationIds = $this->access->configurableCorporationIds();
+        $programmes = Programme::with('corporation')
+            ->when($corporationIds !== null, fn ($query) => $query->whereIn('corporation_id', $corporationIds))
+            ->get()
+            ->sortBy('corporation.name')
+            ->values();
+
+        $isAdmin = auth()->user()->can('blueprint-manager.settings');
+        $without = !$isAdmin ? collect() : DB::table('corporation_infos')
+            ->whereIn('corporation_id', DB::table('corporation_blueprints')->select('corporation_id'))
+            ->whereNotIn('corporation_id', Programme::select('corporation_id'))
+            ->orderBy('name')
+            ->get(['corporation_id', 'name']);
+
+        $branches = $this->branches();
+
+        return view('blueprint-manager::programmes', compact('programmes', 'without', 'branches', 'isAdmin'));
+    }
+
+    public function store(Request $request)
+    {
+        $this->adminOnly();
+        $corporationId = (int) $request->validate(['corporation_id' => 'required|integer|exists:corporation_infos,corporation_id'])['corporation_id'];
+        $programme = Programme::firstOrCreate(['corporation_id' => $corporationId]);
+
+        return response()->json(['success' => true, 'id' => $programme->id]);
+    }
+
+    public function destroy(Programme $programme)
+    {
+        $this->adminOnly();
+
+        if (Order::where('programme_id', $programme->id)->where('stage', '<>', Order::BASKET)->exists()) {
+            throw Refused::because('programme_used');
+        }
+
+        DB::transaction(function () use ($programme) {
+            foreach (['programme_access', 'price_classes', 'price_class_groups', 'price_overrides', 'level_multipliers', 'destinations', 'stock_thresholds', 'stock_state'] as $table) {
+                DB::table('blueprint_' . $table)->where('programme_id', $programme->id)->delete();
+            }
+            Order::where('programme_id', $programme->id)->update(['programme_id' => null]);
+            $programme->delete();
+        });
+
+        return response()->json(['success' => true]);
+    }
+
+    public function show(Programme $programme)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+
+        return $this->whole($programme);
+    }
+
+    public function update(Request $request, Programme $programme)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        $asked = $request->validate([
+            'enabled' => 'sometimes|boolean',
+            'contract_issuer' => ['sometimes', Rule::in([Programme::ISSUER_CORPORATION, Programme::ISSUER_CHARACTER])],
+            'issuer_character_id' => 'nullable|required_if:contract_issuer,character|integer',
+            'order_scope' => ['sometimes', Rule::in([Programme::ORDER_NONE, Programme::ORDER_SHOWN, Programme::ORDER_ALL])],
+            'hold_minutes' => 'sometimes|integer|min:5|max:1440',
+            'price_step' => 'sometimes|integer|min:1|max:1000000000',
+            'baseline_groups' => 'sometimes|nullable|array',
+            'baseline_groups.*' => 'integer',
+        ]);
+
+        if (array_key_exists('baseline_groups', $asked)) {
+            $asked['baseline_groups'] = array_map('intval', $asked['baseline_groups'] ?? []) ?: null;
+        }
+
+        $programme->update($asked);
+
+        return $this->whole($programme);
+    }
+
+    public function levels(Request $request, Programme $programme)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        $asked = $request->validate([
+            'cheapest_percent' => 'required|numeric|min:0|max:100',
+            'me' => 'array',
+            'te' => 'array',
+            'me.*' => 'required|numeric|min:0|max:1000',
+            'te.*' => 'required|numeric|min:0|max:1000',
+        ]);
+        $cheapest = (float) $asked['cheapest_percent'];
+
+        DB::transaction(function () use ($programme, $asked, $cheapest) {
+            $programme->update(['cheapest_percent' => $cheapest]);
+            DB::table('blueprint_level_multipliers')->where('programme_id', $programme->id)->delete();
+
+            foreach (['me' => PriceList::TOP_ME, 'te' => PriceList::TOP_TE] as $kind => $top) {
+                foreach ($asked[$kind] ?? [] as $level => $percent) {
+                    // Only what was changed by hand is kept. The rest stays on
+                    // the line and follows it.
+                    if ($level > $top || abs($percent - PriceList::onLine($cheapest, (int) $level, $top)) < 0.005) {
+                        continue;
+                    }
+
+                    DB::table('blueprint_level_multipliers')->insert([
+                        'programme_id' => $programme->id,
+                        'kind' => $kind,
+                        'level' => (int) $level,
+                        'percent' => $percent,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        });
+
+        return $this->whole($programme);
+    }
+
+    public function saveClass(Request $request, Programme $programme, ?int $classId = null)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        $asked = $request->validate([
+            'name' => 'required|string|max:100',
+            'per_copy' => 'required|' . self::MOST_ISK,
+            'per_run' => 'required|' . self::MOST_ISK,
+            'max_runs' => 'nullable|integer|min:1|max:1000000',
+            'is_default' => 'boolean',
+            'minimum' => 'nullable|integer|min:0|max:100000',
+            'groups' => 'array',
+            'groups.*' => 'integer',
+        ]);
+
+        DB::transaction(function () use ($programme, $classId, $asked) {
+            $class = $classId === null
+                ? new PriceClass(['programme_id' => $programme->id])
+                : PriceClass::where('programme_id', $programme->id)->findOrFail($classId);
+            $class->fill(array_intersect_key($asked, array_flip(['name', 'per_copy', 'per_run', 'max_runs', 'is_default'])))->save();
+
+            if ($class->is_default) {
+                PriceClass::where('programme_id', $programme->id)->where('id', '<>', $class->id)->update(['is_default' => false]);
+            }
+
+            $groups = array_values(array_unique(array_map('intval', $asked['groups'] ?? [])));
+            // A branch belongs to one class: picking it here takes it from the other.
+            DB::table('blueprint_price_class_groups')
+                ->where('programme_id', $programme->id)
+                ->where(fn ($query) => $query->where('class_id', $class->id)->orWhereIn('market_group_id', $groups))
+                ->delete();
+            DB::table('blueprint_price_class_groups')->insert(array_map(fn ($group) => [
+                'programme_id' => $programme->id,
+                'class_id' => $class->id,
+                'market_group_id' => $group,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], $groups));
+
+            $this->setMinimum($programme, 'class_id', $class->id, $asked['minimum'] ?? null);
+        });
+
+        return $this->whole($programme);
+    }
+
+    public function deleteClass(Programme $programme, int $classId)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+
+        DB::transaction(function () use ($programme, $classId) {
+            PriceClass::where('programme_id', $programme->id)->findOrFail($classId)->delete();
+            DB::table('blueprint_price_class_groups')->where('class_id', $classId)->delete();
+            $this->setMinimum($programme, 'class_id', $classId, null);
+        });
+
+        return $this->whole($programme);
+    }
+
+    public function savePrice(Request $request, Programme $programme)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        $asked = $request->validate([
+            'type_id' => 'required|integer|exists:invTypes,typeID',
+            'per_copy' => 'required|' . self::MOST_ISK,
+            'per_run' => 'required|' . self::MOST_ISK,
+            'max_runs' => 'nullable|integer|min:1|max:1000000',
+        ]);
+
+        DB::table('blueprint_price_overrides')->updateOrInsert(
+            ['programme_id' => $programme->id, 'type_id' => $asked['type_id']],
+            ['per_copy' => $asked['per_copy'], 'per_run' => $asked['per_run'], 'max_runs' => $asked['max_runs'] ?? null, 'updated_at' => now()]
+        );
+
+        return $this->whole($programme);
+    }
+
+    public function deletePrice(Programme $programme, int $typeId)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        DB::table('blueprint_price_overrides')->where('programme_id', $programme->id)->where('type_id', $typeId)->delete();
+
+        return $this->whole($programme);
+    }
+
+    public function saveDestination(Request $request, Programme $programme, ?int $destinationId = null)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        $asked = $request->validate(['name' => 'required|string|max:255', 'fee' => 'required|' . self::MOST_ISK]) + ['updated_at' => now()];
+        $destinations = DB::table('blueprint_destinations');
+
+        $destinationId === null
+            ? $destinations->insert($asked + ['programme_id' => $programme->id, 'created_at' => now()])
+            : $destinations->where('programme_id', $programme->id)->where('id', $destinationId)->update($asked);
+
+        return $this->whole($programme);
+    }
+
+    public function deleteDestination(Programme $programme, int $destinationId)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        DB::table('blueprint_destinations')->where('programme_id', $programme->id)->where('id', $destinationId)->delete();
+
+        return $this->whole($programme);
+    }
+
+    /**
+     * Naming people is for whoever holds the settings permission, so a manager
+     * can't hand their programme on.
+     */
+    public function name(Request $request, Programme $programme)
+    {
+        $this->adminOnly();
+        $asked = $request->validate([
+            'access' => ['required', Rule::in([ProgrammeAccess::MANAGER, ProgrammeAccess::VIEWER])],
+            'subject_type' => ['required', Rule::in([ProgrammeAccess::USER, ProgrammeAccess::ROLE])],
+            'subject_id' => 'required|integer',
+        ]);
+
+        if (!DB::table($asked['subject_type'] === ProgrammeAccess::ROLE ? 'roles' : 'users')->where('id', $asked['subject_id'])->exists()) {
+            throw Refused::because('nobody');
+        }
+
+        ProgrammeAccess::firstOrCreate($asked + ['programme_id' => $programme->id]);
+
+        return $this->whole($programme);
+    }
+
+    public function unname(Programme $programme, int $accessId)
+    {
+        $this->adminOnly();
+        ProgrammeAccess::where('programme_id', $programme->id)->where('id', $accessId)->delete();
+
+        return $this->whole($programme);
+    }
+
+    public function searchMembers(Request $request)
+    {
+        $this->adminOnly();
+
+        return response()->json(['results' => array_map(
+            fn ($found) => ['id' => $found['type'] . ':' . $found['id'], 'text' => $found['name'], 'type' => $found['type']],
+            $this->members->search((string) $request->get('q'))
+        )]);
+    }
+
+    /**
+     * Characters SeAT holds a token for: nobody else's contracts reach it.
+     */
+    public function searchCharacters(Request $request)
+    {
+        $term = trim((string) $request->get('q'));
+
+        return response()->json(['results' => mb_strlen($term) < 2 ? [] : DB::table('refresh_tokens')
+            ->join('character_infos', 'character_infos.character_id', '=', 'refresh_tokens.character_id')
+            ->whereNull('refresh_tokens.deleted_at')
+            ->where('character_infos.name', 'like', '%' . addcslashes($term, '\\%_') . '%')
+            ->orderBy('character_infos.name')
+            ->limit(20)
+            ->get(['character_infos.character_id as id', 'character_infos.name as text'])]);
+    }
+
+    public function searchBlueprints(Request $request)
+    {
+        $term = trim((string) $request->get('q'));
+
+        return response()->json(['results' => mb_strlen($term) < 2 ? [] : DB::table('invTypes')
+            ->join('invGroups', 'invGroups.groupID', '=', 'invTypes.groupID')
+            ->where('invGroups.categoryID', 9)
+            ->where('invTypes.published', true)
+            ->where('invTypes.typeName', 'like', '%' . addcslashes($term, '\\%_') . '%')
+            ->orderBy('invTypes.typeName')
+            ->limit(30)
+            ->get(['invTypes.typeID as id', 'invTypes.typeName as text'])]);
+    }
+
+    private function whole(Programme $programme)
+    {
+        $prices = PriceList::forProgramme($programme, $this->tree->tree());
+        $groups = DB::table('blueprint_price_class_groups')->where('programme_id', $programme->id)->get()->groupBy('class_id');
+        $minimums = DB::table('blueprint_stock_thresholds')->where('programme_id', $programme->id)->whereNotNull('class_id')->pluck('minimum', 'class_id');
+
+        $levels = fn (string $kind, int $top, int $step) => array_map(fn ($level) => [
+            'level' => $level,
+            'percent' => $prices->percent($kind, $level),
+        ], range(0, $top, $step));
+
+        return response()->json([
+            'success' => true,
+            'programme' => $programme->only(['id', 'corporation_id', 'enabled', 'contract_issuer', 'issuer_character_id', 'order_scope', 'hold_minutes', 'price_step', 'cheapest_percent', 'baseline_groups']) + [
+                'issuer_name' => $programme->issuer_character_id
+                    ? DB::table('character_infos')->where('character_id', $programme->issuer_character_id)->value('name')
+                    : null,
+                'classes' => $programme->classes()->get()->map(fn ($class) => $class->only(['id', 'name', 'per_copy', 'per_run', 'max_runs', 'is_default']) + [
+                    'groups' => collect($groups->get($class->id))->pluck('market_group_id')->map(fn ($id) => (int) $id)->all(),
+                    'minimum' => isset($minimums[$class->id]) ? (int) $minimums[$class->id] : null,
+                ])->all(),
+                'prices' => DB::table('blueprint_price_overrides')
+                    ->leftJoin('invTypes', 'invTypes.typeID', '=', 'blueprint_price_overrides.type_id')
+                    ->where('programme_id', $programme->id)
+                    ->orderBy('invTypes.typeName')
+                    ->get(['type_id', 'invTypes.typeName as name', 'per_copy', 'per_run', 'max_runs'])
+                    ->map(fn ($row) => ['type_id' => (int) $row->type_id, 'name' => $row->name ?? '#' . $row->type_id, 'per_copy' => (float) $row->per_copy, 'per_run' => (float) $row->per_run, 'max_runs' => $row->max_runs])
+                    ->all(),
+                'me' => $levels('me', PriceList::TOP_ME, 1),
+                'te' => $levels('te', PriceList::TOP_TE, 2),
+                'destinations' => DB::table('blueprint_destinations')->where('programme_id', $programme->id)->orderBy('name')->get(['id', 'name', 'fee'])
+                    ->map(fn ($row) => ['id' => (int) $row->id, 'name' => $row->name, 'fee' => (float) $row->fee])->all(),
+                'named' => $this->members->named($programme->id),
+            ],
+        ]);
+    }
+
+    private function setMinimum(Programme $programme, string $column, int $id, ?int $minimum): void
+    {
+        $row = ['programme_id' => $programme->id, $column => $id];
+
+        $minimum
+            ? DB::table('blueprint_stock_thresholds')->updateOrInsert($row, ['minimum' => $minimum, 'updated_at' => now()])
+            : DB::table('blueprint_stock_thresholds')->where($row)->delete();
+    }
+
+    /**
+     * Every branch by its full path, for the pickers.
+     */
+    private function branches(): array
+    {
+        $branches = $this->tree->tree()['branches'];
+        $path = function (int $id) use (&$path, $branches): string {
+            $parent = $branches[$id]['parent'];
+
+            return ($parent !== null && isset($branches[$parent]) ? $path($parent) . ' > ' : '') . $branches[$id]['name'];
+        };
+
+        $paths = [];
+        foreach (array_keys($branches) as $id) {
+            $paths[$id] = $path($id);
+        }
+        asort($paths, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $paths;
+    }
+
+    private function adminOnly(): void
+    {
+        if (!auth()->user()->can('blueprint-manager.settings')) {
+            throw Refused::because('no_access', [], 403);
+        }
+    }
+}

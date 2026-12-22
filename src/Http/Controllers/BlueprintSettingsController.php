@@ -379,15 +379,23 @@ class BlueprintSettingsController extends Controller
                 'notify_approved' => 'required|boolean',
                 'notify_rejected' => 'required|boolean',
                 'notify_fulfilled' => 'required|boolean',
+                'notify_ready' => 'required|boolean',
+                'notify_contract_flagged' => 'required|boolean',
+                'notify_stock_low' => 'required|boolean',
+                'notify_stock_summary' => 'required|boolean',
                 'ping_role_created' => 'nullable|string|max:50',
                 'ping_role_approved' => 'nullable|string|max:50',
                 'ping_role_rejected' => 'nullable|string|max:50',
                 'ping_role_fulfilled' => 'nullable|string|max:50',
+                'ping_role_ready' => 'nullable|string|max:50',
+                'ping_role_contract_flagged' => 'nullable|string|max:50',
+                'ping_role_stock_low' => 'nullable|string|max:50',
+                'ping_role_stock_summary' => 'nullable|string|max:50',
                 'enabled' => 'required|boolean',
             ]);
     
             // Remove empty role IDs
-            foreach (['ping_role_created', 'ping_role_approved', 'ping_role_rejected', 'ping_role_fulfilled'] as $field) {
+            foreach (preg_grep('/^ping_role_/', array_keys($validated)) as $field) {
                 if (isset($validated[$field]) && empty(trim($validated[$field]))) {
                     $validated[$field] = null;
                 }
@@ -431,15 +439,23 @@ class BlueprintSettingsController extends Controller
                 'notify_approved' => 'required|boolean',
                 'notify_rejected' => 'required|boolean',
                 'notify_fulfilled' => 'required|boolean',
+                'notify_ready' => 'required|boolean',
+                'notify_contract_flagged' => 'required|boolean',
+                'notify_stock_low' => 'required|boolean',
+                'notify_stock_summary' => 'required|boolean',
                 'ping_role_created' => 'nullable|string|max:50',
                 'ping_role_approved' => 'nullable|string|max:50',
                 'ping_role_rejected' => 'nullable|string|max:50',
                 'ping_role_fulfilled' => 'nullable|string|max:50',
+                'ping_role_ready' => 'nullable|string|max:50',
+                'ping_role_contract_flagged' => 'nullable|string|max:50',
+                'ping_role_stock_low' => 'nullable|string|max:50',
+                'ping_role_stock_summary' => 'nullable|string|max:50',
                 'enabled' => 'required|boolean',
             ]);
     
             // Remove empty role IDs
-            foreach (['ping_role_created', 'ping_role_approved', 'ping_role_rejected', 'ping_role_fulfilled'] as $field) {
+            foreach (preg_grep('/^ping_role_/', array_keys($validated)) as $field) {
                 if (isset($validated[$field]) && empty(trim($validated[$field]))) {
                     $validated[$field] = null;
                 }

@@ -26,6 +26,11 @@ class BlueprintRequest extends Model
         'rejected_at',
         'fulfilled_by',
         'fulfilled_at',
+        'order_id',
+        'source',
+        'me',
+        'te',
+        'price',
     ];
 
     protected $casts = [
@@ -40,7 +45,19 @@ class BlueprintRequest extends Model
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
         'fulfilled_at' => 'datetime',
+        'order_id' => 'integer',
+        'me' => 'integer',
+        'te' => 'integer',
+        'price' => 'float',
     ];
+
+    /**
+     * The request it was sent in. Null for one from before 3.0.
+     */
+    public function order()
+    {
+        return $this->belongsTo(Order::class, 'order_id');
+    }
 
     /**
      * Corporation relationship

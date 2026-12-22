@@ -7,7 +7,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ## Version 3.0.0 (*in preparation*)
 
-**Backwards compatible.** No migration.
+**Backwards compatible.** 15 migrations, which only add tables and columns. They run by themselves when SeAT restarts.
 
 **Check your hangar divisions when you upgrade.** The divisions ticked in Settings used to matter only to Detect Containers. The library now shows every copy in them, to everyone who can see that library. If you never saved them, nothing new shows until you do. If you did, look over the ticked list.
 
@@ -20,12 +20,45 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Search looks through the whole library**, whichever shelf you're on.
 - **It's fast.** Each blueprint used to be looked up one at a time, so a big corporation waited a long time. The whole library now loads in a handful of queries.
 
+### 🛒 Baskets and requests
+
+- **Ask for several blueprints at once.** Add copies from the library to a basket and send it as one request, with one note and one place to deliver to. This replaces the New Request form.
+- **Copies are held while you shop.** What's in a basket can't be taken by someone else for 30 minutes, and what's in a sent request stays set aside until it's done.
+- **Order copies that don't exist yet.** If the library shows an original, members can ask for copies of it with the runs they need.
+- **The request follows the work.** A matching copy job is linked by itself, and the request moves on to Copying and Ready to contract.
+- **Contracts are found and checked.** Each request has a key for the contract's description. Blueprint Manager finds that contract, checks who it's for, what's in it and the price, and marks the request delivered when it's accepted. A contract that doesn't match, runs out or is rejected is flagged.
+- **Reject a single blueprint** and let the rest of the request go out. Members can cancel their own request until its contract is out.
+- **Requests from before 3.0 stay as they are** and are finished by hand, as before.
+
+### 🏷️ Programmes and prices
+
+- **Prices.** Give each corporation a programme with price classes on EVE's blueprint tree, prices for single blueprints, and ME and TE percentages. Members see the price before they ask, and a sent request keeps it.
+- **Delivery places with a fee.**
+- **Managers and viewers per programme.** Name an account or a SeAT role. They need nothing more than the View permission.
+- **No programme, no change.** Without one, requests have their price on request.
+
+### 📦 Stock
+
+- **A Stock page** with originals, free copies, copies set aside and copies being made, and CSV export.
+- **Minimums** per price class or blueprint, with a Discord message when something drops below, and a daily list if you want one.
+- **Missing originals.** Tech I blueprints you don't own, and which corporation whose library you can see has them.
+
+### 📈 Statistics, notifications and Diagnostics
+
+- **Copies delivered, ISK quoted and delivered, how long people wait, and the most requested price classes.**
+- **Four new notifications:** copies ready to contract, contract needs a look, stock running low, and the daily list. All are off until you tick them.
+- **One message per request**, however many blueprints are in it.
+- **A Programmes tab in Diagnostics** shows what a programme is missing, how fresh its contracts and jobs are, and keys that were typed wrong.
+
 ### 🔗 Manager Core
 
+- **Events carry the request they belong to.** Each blueprint in a request still sends its own event, now with `order_id`.
 - **Blueprint Manager announces itself to Manager Core.** With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Blueprint Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
 
 ### 🐛 Fixed
 
+- **Managers can only handle requests of their own corporations.** The list was limited to them, but approving, rejecting, fulfilling and deleting didn't check, so a manager could act on another corporation's request by its number.
+- **The Statistics filters work.** Picking a corporation or a period did nothing. The page now opens on all time.
 - **Dialogs can't open behind their own backdrop.** With a custom theme that gives the page content a layer of its own, a dialog came up dimmed and took no clicks. Every dialog in the library, requests, settings and statistics now opens above the page. On the themes SeAT ships, nothing looks different.
 - **Settings tells you what happened.** Adding, editing or deleting a container configuration, saving the hangar filter and Detect Containers all put their message on the Webhooks tab, out of sight, so a refused change looked like nothing happened. Messages now show at the top right of the page, over an open dialog too, like on the requests page.
 - **Dropdown lists open next to their box.** Once the webhook dialog or the new request dialog had scrolled, a role or blueprint list opened a long way from the box you clicked.

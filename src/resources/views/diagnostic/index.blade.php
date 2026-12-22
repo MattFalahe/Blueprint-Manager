@@ -94,6 +94,7 @@
         <li class="diag-tab" data-tab="settings"><i class="fas fa-sliders-h"></i> Settings Health</li>
         <li class="diag-tab" data-tab="integrity"><i class="fas fa-database"></i> Data Integrity</li>
         <li class="diag-tab" data-tab="notifications"><i class="fas fa-bell"></i> Notification Testing</li>
+        <li class="diag-tab" data-tab="programmes"><i class="fas fa-tags"></i> Programmes</li>
         <li class="diag-tab" data-tab="trace"><i class="fas fa-route"></i> Request Trace</li>
     </ul>
 
@@ -269,6 +270,32 @@
                 @endforelse
             </div>
         </div>
+    </div>
+
+    {{-- ============ PROGRAMMES ============ --}}
+    <div class="diag-tab-pane" data-pane="programmes">
+        <div class="diag-tab-intro">
+            <p><strong>What this tab does:</strong> checks each programme's setup, and whether SeAT has the contracts and industry jobs a programme needs to follow its requests by itself.</p>
+            <p><strong>When to use:</strong> when a contract isn't matched to its request, copies stay set aside, or prices show as "on request".</p>
+            <p><strong>Heads up:</strong> SeAT decides how often contracts and jobs are read, so a new contract can take a while to show up.</p>
+        </div>
+        @foreach($programmes as $section => $checks)
+        <div class="diag-section">
+            <div class="diag-section-header"><h4 class="diag-section-title">{{ $section }}</h4></div>
+            <div class="diag-section-body">
+                @foreach($checks as $c)
+                    <div class="diag-row">
+                        <div class="diag-row-label">{{ $c['label'] }}</div>
+                        <div class="diag-row-body">
+                            <span class="diag-row-value">{{ $c['value'] }}</span>
+                            @if($c['detail'])<div class="diag-row-detail">{{ $c['detail'] }}</div>@endif
+                        </div>
+                        {!! $badge($c['status']) !!}
+                    </div>
+                @endforeach
+            </div>
+        </div>
+        @endforeach
     </div>
 
     {{-- ============ REQUEST TRACE ============ --}}

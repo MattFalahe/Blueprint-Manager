@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'Your basket',
+    'empty' => 'Open a blueprint and add copies. They are held for you while you pick the rest.',
+    'closed' => 'This library isn\'t taking requests right now. You can still look around.',
+    'destination' => 'Deliver to',
+    'notes' => 'Notes for the manager',
+    'total' => 'Total',
+    'send' => 'Send request',
+    'clear' => 'Empty the basket',
+    'js' => [
+        'on_request' => 'price on request',
+        'copies' => 'Copies',
+        'runs_each' => 'Runs each',
+        'most_runs' => ':max at most',
+        'add' => 'Add',
+        'added' => 'Added to your basket.',
+        'order' => 'Order copies',
+        'order_title' => 'Have copies made',
+        'order_levels' => 'from our original, ME :me, TE :te',
+        'to_copy' => 'to be copied',
+        'ran_out' => 'The hold ran out. They are still free, and sending holds them again.',
+        'gone' => 'The hold ran out and only :count are free now.',
+        'remove' => 'Remove',
+        'pick_up' => 'Pick up in the hangar (free)',
+        'held_for' => 'held for :time',
+        'sent' => 'Request sent. You can follow it under Requests.',
+        'failed' => 'That didn\'t work. The SeAT log has the reason.',
+        'low' => 'Some copies here are running low.',
+    ],
+];

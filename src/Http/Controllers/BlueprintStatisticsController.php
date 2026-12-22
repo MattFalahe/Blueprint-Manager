@@ -2,11 +2,16 @@
 
 namespace BlueprintManager\Http\Controllers;
 
+use BlueprintManager\Models\BlueprintRequest;
+use BlueprintManager\Models\Order;
+use BlueprintManager\Models\Programme;
+use BlueprintManager\Services\BlueprintAccessService;
+use BlueprintManager\Services\BlueprintTreeService;
+use BlueprintManager\Services\PriceList;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use BlueprintManager\Models\BlueprintRequest;
-use BlueprintManager\Services\BlueprintAccessService;
-use Carbon\Carbon;
 
 class BlueprintStatisticsController extends Controller
 {
@@ -65,180 +70,153 @@ class BlueprintStatisticsController extends Controller
     /**
      * Get overall statistics
      */
-    public function getOverallStats()
+    public function getOverallStats(Request $request)
     {
-        try {
-            $userCorpIds = $this->accessService->manageableCorporationIds();
-            
-            $query = BlueprintRequest::query();
-            
-            if ($userCorpIds !== null && !empty($userCorpIds)) {
-                $query->whereIn('corporation_id', $userCorpIds);
+        $query = $this->filtered($request, BlueprintRequest::query(), 'created_at');
+        // These two say their own period, so only the corporation applies.
+        $recent = fn (int $days) => $this->ofCorporations($request, BlueprintRequest::query())->where('created_at', '>=', Carbon::now()->subDays($days))->count();
+        $counts = (clone $query)->groupBy('status')->selectRaw('status, COUNT(*) as requests')->pluck('requests', 'status');
+
+        return response()->json([
+            'total_requests' => $counts->sum(),
+            'pending' => (int) $counts->get('pending'),
+            'approved' => (int) $counts->get('approved'),
+            'fulfilled' => (int) $counts->get('fulfilled'),
+            'rejected' => (int) $counts->get('rejected'),
+            'unique_requesters' => (clone $query)->distinct()->count('character_id'),
+            'last_7_days' => $recent(7),
+            'last_30_days' => $recent(30),
+        ]);
+    }
+
+    /**
+     * What went out, for how much, and how long people waited.
+     */
+    public function getDeliveryStats(Request $request, BlueprintTreeService $tree)
+    {
+        $orders = $this->filtered($request, Order::query(), 'sent_at');
+        $lines = $this->filtered($request, BlueprintRequest::query(), 'created_at')->where('status', '<>', 'rejected');
+
+        $waits = (clone $orders)->where('stage', Order::DELIVERED)->whereNotNull('delivered_at')
+            ->get(['sent_at', 'delivered_at'])
+            ->map(fn ($order) => $order->sent_at->diffInMinutes($order->delivered_at) / 60);
+
+        $classes = [];
+        $prices = [];
+        foreach ((clone $lines)->groupBy('corporation_id', 'blueprint_type_id')->selectRaw('corporation_id, blueprint_type_id, SUM(quantity) as copies')->toBase()->get() as $row) {
+            $corporationId = (int) $row->corporation_id;
+            if (!array_key_exists($corporationId, $prices)) {
+                $programme = Programme::ofCorporation($corporationId);
+                $prices[$corporationId] = $programme ? PriceList::forProgramme($programme, $tree->tree()) : null;
             }
 
-            // Clone query for each count to avoid conflicts
-            $totalRequests = (clone $query)->count();
-            $pendingRequests = (clone $query)->where('status', 'pending')->count();
-            $approvedRequests = (clone $query)->where('status', 'approved')->count();
-            $fulfilledRequests = (clone $query)->where('status', 'fulfilled')->count();
-            $rejectedRequests = (clone $query)->where('status', 'rejected')->count();
-            
-            // Get unique requesters
-            $uniqueRequesters = (clone $query)->distinct('character_id')->count('character_id');
-            
-            // Get time-based stats
-            $requestsLast7Days = (clone $query)->where('created_at', '>=', Carbon::now()->subDays(7))->count();
-            $requestsLast30Days = (clone $query)->where('created_at', '>=', Carbon::now()->subDays(30))->count();
-
-            return response()->json([
-                'total_requests' => $totalRequests,
-                'pending' => $pendingRequests,
-                'approved' => $approvedRequests,
-                'fulfilled' => $fulfilledRequests,
-                'rejected' => $rejectedRequests,
-                'unique_requesters' => $uniqueRequesters,
-                'last_7_days' => $requestsLast7Days,
-                'last_30_days' => $requestsLast30Days,
-            ]);
-        } catch (\Exception $e) {
-            \Log::error('Blueprint Manager - Error getting overall stats: ' . $e->getMessage());
-            return response()->json([
-                'error' => 'Unable to load statistics',
-                'message' => $e->getMessage()
-            ], 500);
+            $class = $prices[$corporationId]?->rates((int) $row->blueprint_type_id)['class'] ?? null;
+            if ($class !== null) {
+                $classes[$class] = ($classes[$class] ?? 0) + (int) $row->copies;
+            }
         }
+        arsort($classes);
+
+        return response()->json([
+            'copies' => (int) (clone $lines)->where('status', 'fulfilled')->sum('quantity'),
+            'quoted' => (float) (clone $orders)->whereNotIn('stage', [Order::BASKET, Order::REJECTED, Order::CANCELLED])->sum('total'),
+            'delivered' => (float) (clone $orders)->where('stage', Order::DELIVERED)->sum('total'),
+            // Half were quicker. One forgotten request would pull an average away.
+            'hours' => $waits->isEmpty() ? null : round((float) $waits->median(), 1),
+            'classes' => array_map(fn ($name, $copies) => ['name' => $name, 'copies' => $copies], array_keys($classes), $classes),
+        ]);
     }
 
     /**
      * Get character statistics
      */
-    public function getCharacterStats()
+    public function getCharacterStats(Request $request)
     {
-        try {
-            \Log::info('Blueprint Manager: Starting getCharacterStats()');
-            
-            $userCorpIds = $this->accessService->manageableCorporationIds();
-            \Log::info('Blueprint Manager: User corporations', ['corp_ids' => $userCorpIds]);
-            
-            $query = DB::table('blueprint_requests')
-                ->join('character_infos', 'blueprint_requests.character_id', '=', 'character_infos.character_id')
-                ->select(
-                    'blueprint_requests.character_id',
-                    'character_infos.name as character_name',
-                    DB::raw('COUNT(*) as total_requests'),
-                    DB::raw('SUM(CASE WHEN status = "pending" THEN 1 ELSE 0 END) as pending_count'),
-                    DB::raw('SUM(CASE WHEN status = "approved" THEN 1 ELSE 0 END) as approved_count'),
-                    DB::raw('SUM(CASE WHEN status = "fulfilled" THEN 1 ELSE 0 END) as fulfilled_count'),
-                    DB::raw('SUM(CASE WHEN status = "rejected" THEN 1 ELSE 0 END) as rejected_count'),
-                    DB::raw('SUM(quantity) as total_quantity'),
-                    DB::raw('MAX(blueprint_requests.created_at) as last_request'),
-                    DB::raw('MIN(blueprint_requests.created_at) as first_request')
-                );
+        $stats = $this->filtered($request, DB::table('blueprint_requests'), 'blueprint_requests.created_at')
+            ->join('character_infos', 'blueprint_requests.character_id', '=', 'character_infos.character_id')
+            ->select(
+                'blueprint_requests.character_id',
+                'character_infos.name as character_name',
+                DB::raw('COUNT(*) as total_requests'),
+                DB::raw("SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count"),
+                DB::raw("SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_count"),
+                DB::raw("SUM(CASE WHEN status = 'fulfilled' THEN 1 ELSE 0 END) as fulfilled_count"),
+                DB::raw("SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_count"),
+                DB::raw('SUM(quantity) as total_quantity'),
+                DB::raw('MAX(blueprint_requests.created_at) as last_request'),
+                DB::raw('MIN(blueprint_requests.created_at) as first_request')
+            )
+            ->groupBy('blueprint_requests.character_id', 'character_infos.name')
+            ->orderByDesc('total_requests')
+            ->get();
 
-            if ($userCorpIds !== null && !empty($userCorpIds)) {
-                $query->whereIn('blueprint_requests.corporation_id', $userCorpIds);
-                \Log::info('Blueprint Manager: Filtering by corporation IDs');
+        return response()->json($stats->map(function ($stat) {
+            $stat->rejection_rate = $stat->total_requests > 0
+                ? round(($stat->rejected_count / $stat->total_requests) * 100, 1)
+                : 0;
+
+            $daysSinceFirst = Carbon::parse($stat->first_request)->diffInDays(Carbon::now());
+            $stat->requests_per_day = $daysSinceFirst > 0
+                ? round($stat->total_requests / $daysSinceFirst, 2)
+                : 0;
+
+            $stat->abuse_indicators = [];
+
+            if ($stat->rejection_rate > 50 && $stat->total_requests > 5) {
+                $stat->abuse_indicators[] = 'High rejection rate';
             }
 
-            \Log::info('Blueprint Manager: Executing character stats query');
-            $stats = $query->groupBy('blueprint_requests.character_id', 'character_infos.name')
-                ->orderByDesc('total_requests')
-                ->get();
-            
-            \Log::info('Blueprint Manager: Got character stats', ['count' => $stats->count()]);
+            if ($stat->requests_per_day > 5) {
+                $stat->abuse_indicators[] = 'High request frequency';
+            }
 
-            // Calculate rejection rate and add abuse indicators
-            $stats = $stats->map(function ($stat) {
-                $stat->rejection_rate = $stat->total_requests > 0 
-                    ? round(($stat->rejected_count / $stat->total_requests) * 100, 1) 
-                    : 0;
-                
-                // Calculate requests per day (for recent activity)
-                $daysSinceFirst = Carbon::parse($stat->first_request)->diffInDays(Carbon::now());
-                $stat->requests_per_day = $daysSinceFirst > 0 
-                    ? round($stat->total_requests / $daysSinceFirst, 2) 
-                    : 0;
-                
-                // Flag potential abuse
-                $stat->abuse_indicators = [];
-                
-                if ($stat->rejection_rate > 50 && $stat->total_requests > 5) {
-                    $stat->abuse_indicators[] = 'High rejection rate';
-                }
-                
-                if ($stat->requests_per_day > 5) {
-                    $stat->abuse_indicators[] = 'High request frequency';
-                }
-                
-                if ($stat->total_quantity > 1000) {
-                    $stat->abuse_indicators[] = 'Very high total quantity';
-                }
+            if ($stat->total_quantity > 1000) {
+                $stat->abuse_indicators[] = 'Very high total quantity';
+            }
 
-                return $stat;
-            });
-
-            \Log::info('Blueprint Manager: Character stats processed successfully');
-            return response()->json($stats);
-            
-        } catch (\Exception $e) {
-            \Log::error('Blueprint Manager - Error getting character stats: ' . $e->getMessage(), [
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            return response()->json([
-                'error' => 'Failed to load character statistics',
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine()
-            ], 500);
-        }
+            return $stat;
+        }));
     }
 
     /**
      * Get blueprint popularity statistics
      */
-    public function getBlueprintStats()
+    public function getBlueprintStats(Request $request)
     {
-        try {
-            \Log::info('Blueprint Manager: Starting getBlueprintStats()');
-            
-            $userCorpIds = $this->accessService->manageableCorporationIds();
-            
-            $query = DB::table('blueprint_requests')
-                ->join('invTypes', 'blueprint_requests.blueprint_type_id', '=', 'invTypes.typeID')
-                ->select(
-                    'blueprint_requests.blueprint_type_id',
-                    'invTypes.typeName as blueprint_name',
-                    DB::raw('COUNT(*) as request_count'),
-                    DB::raw('SUM(quantity) as total_quantity'),
-                    DB::raw('COUNT(DISTINCT character_id) as unique_requesters'),
-                    DB::raw('SUM(CASE WHEN status = "fulfilled" THEN 1 ELSE 0 END) as fulfilled_count'),
-                    DB::raw('SUM(CASE WHEN status = "rejected" THEN 1 ELSE 0 END) as rejected_count'),
-                    DB::raw('MAX(blueprint_requests.created_at) as last_requested')
-                );
+        return response()->json($this->filtered($request, DB::table('blueprint_requests'), 'blueprint_requests.created_at')
+            ->join('invTypes', 'blueprint_requests.blueprint_type_id', '=', 'invTypes.typeID')
+            ->select(
+                'blueprint_requests.blueprint_type_id',
+                'invTypes.typeName as blueprint_name',
+                DB::raw('COUNT(*) as request_count'),
+                DB::raw('SUM(quantity) as total_quantity'),
+                DB::raw('COUNT(DISTINCT character_id) as unique_requesters'),
+                DB::raw("SUM(CASE WHEN status = 'fulfilled' THEN 1 ELSE 0 END) as fulfilled_count"),
+                DB::raw("SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_count"),
+                DB::raw('MAX(blueprint_requests.created_at) as last_requested')
+            )
+            ->groupBy('blueprint_requests.blueprint_type_id', 'invTypes.typeName')
+            ->orderByDesc('request_count')
+            ->limit(50)
+            ->get());
+    }
 
-            if ($userCorpIds !== null && !empty($userCorpIds)) {
-                $query->whereIn('blueprint_requests.corporation_id', $userCorpIds);
-            }
+    /**
+     * Only the corporations the user handles, narrowed to the one picked.
+     */
+    private function ofCorporations(Request $request, $query)
+    {
+        $corporationIds = $this->accessService->manageableCorporationIds();
 
-            $stats = $query->groupBy('blueprint_requests.blueprint_type_id', 'invTypes.typeName')
-                ->orderByDesc('request_count')
-                ->limit(50)
-                ->get();
+        return $query
+            ->when($corporationIds !== null, fn ($query) => $query->whereIn('corporation_id', $corporationIds))
+            ->when((int) $request->get('corporation_id'), fn ($query, $corporationId) => $query->where('corporation_id', $corporationId));
+    }
 
-            \Log::info('Blueprint Manager: Blueprint stats retrieved', ['count' => $stats->count()]);
-            return response()->json($stats);
-            
-        } catch (\Exception $e) {
-            \Log::error('Blueprint Manager - Error getting blueprint stats: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
-            ]);
-            return response()->json([
-                'error' => 'Failed to load blueprint statistics',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+    private function filtered(Request $request, $query, string $date)
+    {
+        return $this->ofCorporations($request, $query)
+            ->when((int) $request->get('days'), fn ($query, $days) => $query->where($date, '>=', Carbon::now()->subDays($days)));
     }
 
     /**

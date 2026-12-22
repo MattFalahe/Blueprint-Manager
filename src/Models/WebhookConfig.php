@@ -31,6 +31,14 @@ class WebhookConfig extends Model
         'ping_role_approved',
         'ping_role_rejected',
         'ping_role_fulfilled',
+        'notify_ready',
+        'notify_contract_flagged',
+        'notify_stock_low',
+        'notify_stock_summary',
+        'ping_role_ready',
+        'ping_role_contract_flagged',
+        'ping_role_stock_low',
+        'ping_role_stock_summary',
         'enabled',
     ];
 
@@ -44,6 +52,10 @@ class WebhookConfig extends Model
         'notify_approved' => 'boolean',
         'notify_rejected' => 'boolean',
         'notify_fulfilled' => 'boolean',
+        'notify_ready' => 'boolean',
+        'notify_contract_flagged' => 'boolean',
+        'notify_stock_low' => 'boolean',
+        'notify_stock_summary' => 'boolean',
         'enabled' => 'boolean',
     ];
 

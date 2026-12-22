@@ -3,12 +3,129 @@
 namespace BlueprintManager\Services;
 
 use BlueprintManager\Models\WebhookConfig;
+use BlueprintManager\Models\BasketLine;
 use BlueprintManager\Models\BlueprintRequest;
+use BlueprintManager\Models\Order;
+use BlueprintManager\Models\Programme;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class DiscordNotificationService
 {
+    /** Discord allows 1024 characters in a field, about this many lines. */
+    private const MOST_LINES = 12;
+
+    /**
+     * One message for a whole request, however many blueprints are in it.
+     *
+     * @param  array{lines?: \Illuminate\Support\Collection, actor?: int|null, notes?: string|null}  $about
+     */
+    public function notifyOrder(Order $order, string $action, array $about = []): void
+    {
+        try {
+            $webhooks = $this->webhooksFor($order->corporation_id, $action);
+
+            if ($webhooks->isEmpty()) {
+                return;
+            }
+
+            $lines = ($about['lines'] ?? $order->lines()->where('status', '<>', 'rejected')->get())->load('blueprintType');
+            $fields = [
+                $this->field('Blueprints', $this->listed($lines->map(fn ($line) => sprintf(
+                    '%d x %s (ME %d, TE %d, %d %s)%s',
+                    $line->quantity,
+                    $line->blueprintType->typeName ?? '#' . $line->blueprint_type_id,
+                    $line->me,
+                    $line->te,
+                    $line->runs,
+                    $line->runs === 1 ? 'run' : 'runs',
+                    $line->source === BasketLine::ORDER ? ', to be copied' : ''
+                ))->all())),
+                $this->field('Requested by', $order->character->name ?? 'Unknown', true),
+                $this->field('Corporation', $order->corporation->name ?? 'Unknown', true),
+                $this->field('Price', $order->total === null ? 'On request' : number_format($order->total) . ' ISK', true),
+            ];
+
+            if ($order->destination_name) {
+                $fields[] = $this->field('Deliver to', $order->destination_name, true);
+            }
+            if ($action === 'created' && $order->notes) {
+                $fields[] = $this->field('Notes', $order->notes);
+            }
+            if (!empty($about['actor'])) {
+                $fields[] = $this->field($this->getResponderLabel($action), DB::table('character_infos')->where('character_id', $about['actor'])->value('name') ?? 'Unknown');
+            }
+            if (!empty($about['notes'])) {
+                $fields[] = $this->field('💬 Response', $about['notes']);
+            }
+            if ($action === 'ready') {
+                $fields[] = $this->field('Contract description', '`' . $order->order_key . '`');
+            }
+            if ($action === 'contract_flagged') {
+                $fields[] = $this->field('What to check', $this->listed(OrderFlags::describe($order->flags_json ?? [])));
+            }
+
+            $this->post($webhooks, $action, [
+                'title' => $this->getTitle($action),
+                'color' => $this->getColor($action),
+                'timestamp' => now()->toIso8601String(),
+                'url' => route('blueprint-manager.requests'),
+                'fields' => $fields,
+                'footer' => ['text' => 'Request ' . $order->order_key],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Discord notification error', ['action' => $action, 'order_id' => $order->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * @param  array  $rows  StockService rows
+     */
+    public function notifyStock(Programme $programme, string $action, array $rows): void
+    {
+        try {
+            $webhooks = $this->webhooksFor($programme->corporation_id, $action);
+
+            if ($webhooks->isEmpty()) {
+                return;
+            }
+
+            // The emptiest first, since a long list gets cut.
+            usort($rows, fn ($a, $b) => [$a['free'], $a['name']] <=> [$b['free'], $b['name']]);
+
+            $this->post($webhooks, $action, [
+                'title' => $this->getTitle($action),
+                'color' => $this->getColor($action),
+                'timestamp' => now()->toIso8601String(),
+                'url' => route('blueprint-manager.stock'),
+                'fields' => [
+                    $this->field('Free copies', $this->listed(array_map(fn ($row) => sprintf(
+                        '%s: %d of %d%s',
+                        $row['name'],
+                        $row['free'],
+                        $row['minimum'],
+                        $row['copying'] ? ', ' . $row['copying'] . ' being copied' : ''
+                    ), $rows))),
+                    $this->field('Corporation', $programme->corporation->name ?? 'Unknown'),
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Discord notification error', ['action' => $action, 'programme_id' => $programme->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function field(string $name, string $value, bool $inline = false): array
+    {
+        return ['name' => $name, 'value' => $this->truncate($value, 1024), 'inline' => $inline];
+    }
+
+    private function listed(array $lines): string
+    {
+        $more = count($lines) - self::MOST_LINES;
+
+        return implode("\n", array_slice($lines, 0, self::MOST_LINES)) . ($more > 0 ? "\nand " . $more . ' more' : '');
+    }
     /**
      * Send notification when a request is created
      */
@@ -60,40 +177,9 @@ class DiscordNotificationService
             $request->load(['character', 'corporation', 'blueprintType', 'approver', 'rejector', 'fulfiller']);
 
             // Get applicable webhooks
-            $webhooks = $this->getApplicableWebhooks($request, $action);
+            $webhooks = $this->webhooksFor($request->corporation_id, $action);
 
-            foreach ($webhooks as $webhook) {
-                try {
-                    $embed = $this->buildEmbed($request, $action, $additionalData);
-                    // Override the bot username so the message shows the plugin
-                    // name, not whatever the webhook happens to be named in Discord.
-                    $payload = [
-                        'username' => 'Blueprint Manager',
-                        'embeds' => [$embed],
-                    ];
-                    
-                    // Add role ping if configured for this action
-                    $rolePing = $this->getRolePing($webhook, $action);
-                    if ($rolePing) {
-                        $payload['content'] = $rolePing;
-                    }
-                    
-                    $response = Http::timeout(10)->post($webhook->webhook_url, $payload);
-
-                    if (!$response->successful()) {
-                        Log::warning('Discord webhook failed', [
-                            'webhook_id' => $webhook->id,
-                            'status' => $response->status(),
-                            'response' => $response->body()
-                        ]);
-                    }
-                } catch (\Exception $e) {
-                    Log::error('Discord webhook error', [
-                        'webhook_id' => $webhook->id,
-                        'error' => $e->getMessage()
-                    ]);
-                }
-            }
+            $this->post($webhooks, $action, $this->buildEmbed($request, $action, $additionalData));
         } catch (\Exception $e) {
             Log::error('Discord notification error', [
                 'action' => $action,
@@ -103,18 +189,53 @@ class DiscordNotificationService
         }
     }
 
+    protected function post($webhooks, string $action, array $embed): void
+    {
+        foreach ($webhooks as $webhook) {
+            try {
+                // Override the bot username so the message shows the plugin
+                // name, not whatever the webhook happens to be named in Discord.
+                $payload = [
+                    'username' => 'Blueprint Manager',
+                    'embeds' => [$embed],
+                ];
+                
+                // Add role ping if configured for this action
+                $rolePing = $this->getRolePing($webhook, $action);
+                if ($rolePing) {
+                    $payload['content'] = $rolePing;
+                }
+                
+                $response = Http::timeout(10)->post($webhook->webhook_url, $payload);
+
+                if (!$response->successful()) {
+                    Log::warning('Discord webhook failed', [
+                        'webhook_id' => $webhook->id,
+                        'status' => $response->status(),
+                        'response' => $response->body()
+                    ]);
+                }
+            } catch (\Exception $e) {
+                Log::error('Discord webhook error', [
+                    'webhook_id' => $webhook->id,
+                    'error' => $e->getMessage()
+                ]);
+            }
+        }
+    }
+
     /**
      * Get webhooks that should receive this notification
      */
-    protected function getApplicableWebhooks(BlueprintRequest $request, string $action)
+    protected function webhooksFor(int $corporationId, string $action)
     {
         $notifyField = 'notify_' . $action;
 
         return WebhookConfig::where('enabled', true)
             ->where($notifyField, true)
-            ->where(function ($query) use ($request) {
+            ->where(function ($query) use ($corporationId) {
                 $query->whereNull('corporation_id')
-                    ->orWhere('corporation_id', $request->corporation_id);
+                    ->orWhere('corporation_id', $corporationId);
             })
             ->get();
     }
@@ -223,7 +344,11 @@ class DiscordNotificationService
             'created' => '✨ New Blueprint Request',
             'approved' => '✅ Blueprint Request Approved',
             'rejected' => '❌ Blueprint Request Rejected',
-            'fulfilled' => '✨ Blueprint Request Fulfilled'
+            'fulfilled' => '✨ Blueprint Request Fulfilled',
+            'ready' => '📦 Copies Ready to Contract',
+            'contract_flagged' => '⚠️ Contract Needs a Look',
+            'stock_low' => '📉 Blueprint Copies Running Low',
+            'stock_summary' => '📋 Blueprints Below Their Minimum'
         ];
 
         return $titles[$action] ?? 'Blueprint Request Update';
@@ -238,7 +363,11 @@ class DiscordNotificationService
             'created' => 3447003,   // Blue
             'approved' => 5763719,  // Green
             'rejected' => 15158332, // Red
-            'fulfilled' => 10181046 // Purple
+            'fulfilled' => 10181046, // Purple
+            'ready' => 1752220,      // Teal
+            'contract_flagged' => 16098851, // Amber
+            'stock_low' => 16098851,
+            'stock_summary' => 16098851
         ];
 
         return $colors[$action] ?? 3447003;
@@ -267,6 +396,6 @@ class DiscordNotificationService
             return $text;
         }
 
-        return substr($text, 0, $length - 3) . '...';
+        return mb_strcut($text, 0, $length - 3) . '...';
     }
 }

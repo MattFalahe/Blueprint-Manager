@@ -62,8 +62,9 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 ### 🔐 Permission System
 - **View Library**: Browse available blueprints
 - **Create Requests**: Submit blueprint requests
-- **Manage Requests**: Approve/reject/fulfill requests and view statistics
-- **Settings**: Configure container patterns and webhooks
+- **Manage Requests**: Handle requests, stock and statistics for the holder's own corporations
+- **Settings**: Containers, sharing, webhooks and programmes
+- **Named on a programme**: Managers and viewers of a single programme only need View Library
 
 ## Installation
 
@@ -108,19 +109,25 @@ Access the library from the SeAT sidebar. The main page shows:
 
 ### Request System
 
-**For Members:**
-1. Navigate to Requests page
-2. Click "New Request"
-3. Select corporation and blueprint
-4. Specify quantity and runs
-5. Add notes explaining your need
-6. Submit request
+**For members:**
+1. Open a blueprint in the library and add copies to your basket. They're held for you while you pick the rest
+2. Order copies of originals the library shows, with the runs you need
+3. Pick where to deliver, add a note and send the whole basket as one request
+4. Follow it on the Requests page until the contract is out
 
-**For Managers:**
-1. Review pending requests on Requests page
-2. Click "Approve" to accept or "Reject" to decline
-3. Add notes about delivery or rejection reason
-4. Click "Fulfill" after providing the blueprint in-game
+**For managers:**
+1. Approve or reject a request, or single blueprints in it
+2. Start the copy jobs. Matching ones are linked to the request by themselves
+3. Make the contract with the key, name and price the request shows
+4. The request is marked delivered once the contract is accepted, and you're told if something in it doesn't match
+
+### Programmes & Prices
+
+One programme per corporation: who runs it, who the contracts come from, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, and delivery places with their fees. Without a programme, requests still work with the price on request.
+
+### Stock
+
+Originals, free copies, copies set aside and copies being made for every blueprint, with minimums that can warn on Discord, a list of originals you don't own, and CSV export.
 
 ### Statistics
 

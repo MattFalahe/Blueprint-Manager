@@ -55,6 +55,12 @@
                         <a href="#" class="nav-link" data-section="requests"><i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::help.requests') }}</a>
                     </li>
                     <li class="nav-item">
+                        <a href="#" class="nav-link" data-section="programmes"><i class="fas fa-tags"></i> {{ trans('blueprint-manager::help.programmes_help.title') }} <span class="badge badge-success">NEW</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-section="stock"><i class="fas fa-boxes"></i> {{ trans('blueprint-manager::help.stock_help.title') }} <span class="badge badge-success">NEW</span></a>
+                    </li>
+                    <li class="nav-item">
                         <a href="#" class="nav-link" data-section="statistics"><i class="fas fa-chart-line"></i> {{ trans('blueprint-manager::help.statistics') }}</a>
                     </li>
                     <li class="nav-item">
@@ -385,80 +391,90 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
         {{-- Request System --}}
         <div id="requests" class="help-section">
             <div class="help-card">
-                <h3><i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::help.request_system_guide') }}</h3>
-                <h4>{{ trans('blueprint-manager::help.creating_requests') }}</h4>
-                <p>{{ trans('blueprint-manager::help.creating_requests_desc') }}</p>
+                <h3><i class="fas fa-shopping-basket"></i> {{ trans('blueprint-manager::help.orders.member_title') }}</h3>
                 <ol>
-                    <li>{{ trans('blueprint-manager::help.create_req_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.create_req_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.create_req_3') }}</li>
-                    <li>{{ trans('blueprint-manager::help.create_req_4') }}</li>
-                    <li>{{ trans('blueprint-manager::help.create_req_5') }}</li>
-                    <li>{{ trans('blueprint-manager::help.create_req_6') }}</li>
-                    <li>{{ trans('blueprint-manager::help.create_req_7') }}</li>
+                    @foreach(trans('blueprint-manager::help.orders.member') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ol>
-                <div class="info-box"><i class="fas fa-lightbulb"></i><strong>{{ trans('blueprint-manager::help.create_req_tip') }}:</strong> {{ trans('blueprint-manager::help.create_req_tip_desc') }}</div>
-                <h4>{{ trans('blueprint-manager::help.request_states') }}</h4>
+                <h4>{{ trans('blueprint-manager::help.orders.basket_title') }}</h4>
                 <ul>
-                    <li>{!! trans('blueprint-manager::help.req_state_1') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.req_state_2') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.req_state_3') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.req_state_4') !!}</li>
+                    @foreach(trans('blueprint-manager::help.orders.basket') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
-                <h4>{{ trans('blueprint-manager::help.managing_requests') }}</h4>
+                <h4>{{ trans('blueprint-manager::help.orders.stages_title') }}</h4>
                 <ul>
-                    <li>{!! trans('blueprint-manager::help.manage_req_1') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.manage_req_2') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.manage_req_3') !!}</li>
+                    @foreach(trans('blueprint-manager::help.orders.stages') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
             </div>
             <div class="help-card">
-                <h3><i class="fas fa-user-shield"></i> {{ trans('blueprint-manager::help.manager_workflow') }}</h3>
-                <h4>{{ trans('blueprint-manager::help.processing_requests') }}</h4>
-                <p>{{ trans('blueprint-manager::help.processing_desc') }}</p>
-                <h5>{{ trans('blueprint-manager::help.approve_requests') }}</h5>
+                <h3><i class="fas fa-user-shield"></i> {{ trans('blueprint-manager::help.orders.manager_title') }}</h3>
+                <ol>
+                    @foreach(trans('blueprint-manager::help.orders.manager') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ol>
+                <h4>{{ trans('blueprint-manager::help.orders.flags_title') }}</h4>
                 <ul>
-                    <li>{{ trans('blueprint-manager::help.approve_desc_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.approve_desc_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.approve_desc_3') }}</li>
-                    <li>{{ trans('blueprint-manager::help.approve_desc_4') }}</li>
+                    @foreach(trans('blueprint-manager::help.orders.flags') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
-                <h5>{{ trans('blueprint-manager::help.reject_requests') }}</h5>
-                <ul>
-                    <li>{{ trans('blueprint-manager::help.reject_desc_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.reject_desc_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.reject_desc_3') }}</li>
-                </ul>
-                <h5>{{ trans('blueprint-manager::help.fulfill_requests') }}</h5>
-                <ul>
-                    <li>{{ trans('blueprint-manager::help.fulfill_desc_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.fulfill_desc_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.fulfill_desc_3') }}</li>
-                </ul>
-                <div class="success-box"><i class="fas fa-check-circle"></i><strong>{{ trans('blueprint-manager::help.best_practice') }}:</strong> {{ trans('blueprint-manager::help.best_practice_desc') }}</div>
+                <h4>{{ trans('blueprint-manager::help.orders.old_title') }}</h4>
+                <p>{{ trans('blueprint-manager::help.orders.old') }}</p>
             </div>
             <div class="help-card">
-                <h3><i class="fas fa-bell"></i> {{ trans('blueprint-manager::help.request_notifications') }}</h3>
-                <p>{{ trans('blueprint-manager::help.notif_desc') }}</p>
-                <h4>{{ trans('blueprint-manager::help.notif_new') }}</h4>
+                <h3><i class="fas fa-bell"></i> {{ trans('blueprint-manager::help.orders.notify_title') }}</h3>
                 <ul>
-                    <li>{{ trans('blueprint-manager::help.notif_new_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.notif_new_2') }}</li>
+                    @foreach(trans('blueprint-manager::help.orders.notify') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
-                <h4>{{ trans('blueprint-manager::help.notif_approved') }}</h4>
+            </div>
+        </div>
+
+        {{-- Programmes --}}
+        <div id="programmes" class="help-section">
+            <div class="help-card">
+                <h3><i class="fas fa-tags"></i> {{ trans('blueprint-manager::help.programmes_help.title') }}</h3>
+                <p>{{ trans('blueprint-manager::help.programmes_help.intro') }}</p>
+                <ol>
+                    @foreach(trans('blueprint-manager::help.programmes_help.setup') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ol>
+                <h4>{{ trans('blueprint-manager::help.programmes_help.price_title') }}</h4>
                 <ul>
-                    <li>{{ trans('blueprint-manager::help.notif_approved_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.notif_approved_2') }}</li>
+                    @foreach(trans('blueprint-manager::help.programmes_help.price') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
-                <h4>{{ trans('blueprint-manager::help.notif_rejected') }}</h4>
+                <h4>{{ trans('blueprint-manager::help.programmes_help.people_title') }}</h4>
                 <ul>
-                    <li>{{ trans('blueprint-manager::help.notif_rejected_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.notif_rejected_2') }}</li>
+                    @foreach(trans('blueprint-manager::help.programmes_help.people') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
-                <h4>{{ trans('blueprint-manager::help.notif_fulfilled') }}</h4>
+            </div>
+        </div>
+
+        {{-- Stock --}}
+        <div id="stock" class="help-section">
+            <div class="help-card">
+                <h3><i class="fas fa-boxes"></i> {{ trans('blueprint-manager::help.stock_help.title') }}</h3>
                 <ul>
-                    <li>{{ trans('blueprint-manager::help.notif_fulfilled_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.notif_fulfilled_2') }}</li>
+                    @foreach(trans('blueprint-manager::help.stock_help.stock') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ul>
+                <h4>{{ trans('blueprint-manager::help.stock_help.missing_title') }}</h4>
+                <ul>
+                    @foreach(trans('blueprint-manager::help.stock_help.missing') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
             </div>
         </div>

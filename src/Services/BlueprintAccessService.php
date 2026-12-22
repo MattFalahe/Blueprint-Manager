@@ -10,22 +10,33 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Resolves which corporations the current user may interact with.
  *
- * Two distinct sets, deliberately kept apart:
+ * Several sets, deliberately kept apart:
  *
  *  - visibleCorporationIds()    — corps whose library the user may VIEW and
  *    REQUEST FROM. This is the user's own corps plus any corp that has shared
  *    its library with them (allowlist / alliance / everyone).
  *
  *  - manageableCorporationIds() — corps whose requests/statistics the user may
- *    MANAGE. Strictly the user's own corps. Library sharing never hands request
+ *    MANAGE. The user's own corps with the manage_requests permission, plus any
+ *    whose programme names them a manager. Library sharing never hands request
  *    management or statistics to outsiders.
  *
- * Both return null for a SeAT superuser (meaning "all corporations") and an
- * array (possibly empty) for everyone else. An empty array is "no access",
- * never "all corporations".
+ *  - watchableCorporationIds()  — the same, plus the programmes that name them a
+ *    viewer. Requests can be read, not acted on.
+ *
+ *  - stockCorporationIds()      — corps whose stock page the user may open.
+ *
+ *  - configurableCorporationIds() — corps whose programme the user may set up:
+ *    all of them with the settings permission, else the ones they manage.
+ *
+ * Each returns null for "all corporations" and an array (possibly empty) for
+ * everyone else. An empty array is "no access", never "all corporations".
  */
 class BlueprintAccessService
 {
+    /** @var array<int, array{manager: int[], viewer: int[]}> */
+    private array $named = [];
+
     /**
      * Corporations whose libraries the current user may view and request from.
      *
@@ -50,7 +61,8 @@ class BlueprintAccessService
             return [];
         }
 
-        $visible = $ownCorpIds;
+        $named = $this->named($user->id);
+        $visible = array_merge($ownCorpIds, $named['manager'], $named['viewer']);
 
         // Widen the set with any corp that has shared its library. A failure
         // here degrades to own-corps-only (the pre-sharing behaviour) rather
@@ -82,11 +94,78 @@ class BlueprintAccessService
         }
 
         try {
-            return $this->ownCorporationIds($user->id);
+            $own = $user->can('blueprint-manager.manage_requests') ? $this->ownCorporationIds($user->id) : [];
+
+            return array_values(array_unique(array_merge($own, $this->named($user->id)['manager'])));
         } catch (\Throwable $e) {
             Log::error('Blueprint Manager - Failed to resolve manageable corporations: ' . $e->getMessage());
             return [];
         }
+    }
+
+    /**
+     * Corporations whose requests the current user may read.
+     */
+    public function watchableCorporationIds(): ?array
+    {
+        $manageable = $this->manageableCorporationIds();
+
+        if ($manageable === null || !auth()->user()) {
+            return $manageable;
+        }
+
+        return array_values(array_unique(array_merge($manageable, $this->named(auth()->user()->id)['viewer'])));
+    }
+
+    /**
+     * Corporations whose stock page the current user may open.
+     */
+    public function stockCorporationIds(): ?array
+    {
+        $user = auth()->user();
+
+        return $user && $user->can('blueprint-manager.settings') ? null : $this->watchableCorporationIds();
+    }
+
+    /**
+     * Corporations whose programme the current user may set up.
+     */
+    public function configurableCorporationIds(): ?array
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return [];
+        }
+
+        if ($user->isAdmin() || $user->can('blueprint-manager.settings')) {
+            return null;
+        }
+
+        return $this->named($user->id)['manager'];
+    }
+
+    public static function covers(?array $corporationIds, int $corporationId): bool
+    {
+        return $corporationIds === null || in_array($corporationId, $corporationIds, true);
+    }
+
+    /**
+     * The programmes that name the user. The sidebar asks on every SeAT page, so
+     * a failure here is logged and reads as "not named" instead of breaking it.
+     */
+    private function named(int $userId): array
+    {
+        if (!isset($this->named[$userId])) {
+            try {
+                $this->named[$userId] = app(ProgrammeMembers::class)->corporationsOf($userId);
+            } catch (\Throwable $e) {
+                Log::warning('Blueprint Manager - Could not read who is named on programmes: ' . $e->getMessage());
+                $this->named[$userId] = ['manager' => [], 'viewer' => []];
+            }
+        }
+
+        return $this->named[$userId];
     }
 
     /**

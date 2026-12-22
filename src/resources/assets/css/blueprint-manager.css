@@ -3060,3 +3060,340 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
 /* ============================================
    End of Blueprint Manager design system
    ============================================ */
+
+/* ==============================================
+   Baskets, requests, programmes and stock
+   ============================================== */
+.blueprint-manager-wrapper .library-tile-low {
+    border-color: rgba(255, 193, 7, 0.7);
+}
+
+.blueprint-manager-wrapper .stock-mine {
+    background: rgba(102, 126, 234, 0.2);
+    border-color: rgba(102, 126, 234, 0.55);
+    color: #c3ccfa;
+}
+
+.blueprint-manager-wrapper .stock-held,
+.blueprint-manager-wrapper .stock-state-low {
+    background: rgba(255, 193, 7, 0.12);
+    border-color: rgba(255, 193, 7, 0.4);
+    color: #ffd75e;
+}
+
+.blueprint-manager-wrapper .stock-state-out {
+    background: rgba(220, 53, 69, 0.15);
+    border-color: rgba(220, 53, 69, 0.5);
+    color: #ff8f9a;
+}
+
+.blueprint-manager-wrapper .stock-state-ok {
+    background: rgba(81, 207, 102, 0.12);
+    border-color: rgba(81, 207, 102, 0.35);
+    color: var(--bp-blueprint-copy);
+}
+
+.blueprint-manager-wrapper .stock-minimum {
+    width: 90px;
+    margin-left: auto;
+}
+
+.blueprint-manager-wrapper .library-add {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.blueprint-manager-wrapper .library-add input.form-control {
+    display: inline-block;
+    width: 80px;
+}
+
+.blueprint-manager-wrapper .library-add label {
+    margin: 0;
+    font-weight: 400;
+}
+
+.blueprint-manager-wrapper .library-order {
+    padding: 0.75rem;
+    border-top: 1px solid rgba(102, 126, 234, 0.25);
+}
+
+.blueprint-manager-wrapper .library-estimate {
+    margin-left: auto;
+    color: var(--bp-text-white);
+}
+
+/* It follows the page, so adding from far down the list still shows it. */
+@media (min-width: 1200px) {
+    .blueprint-manager-wrapper .basket {
+        position: sticky;
+        top: 1rem;
+    }
+
+    .blueprint-manager-wrapper .basket-lines {
+        max-height: 45vh;
+        overflow-y: auto;
+    }
+}
+
+.blueprint-manager-wrapper .basket-time {
+    float: right;
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .basket-hurry {
+    color: var(--bp-warning);
+}
+
+.blueprint-manager-wrapper .basket-lines {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
+.blueprint-manager-wrapper .basket-lines li {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--bp-border);
+}
+
+.blueprint-manager-wrapper .basket-name {
+    color: var(--bp-text-white);
+    overflow-wrap: anywhere;
+}
+
+.blueprint-manager-wrapper .basket-warning {
+    color: #ffd75e;
+    font-size: 0.85rem;
+}
+
+.blueprint-manager-wrapper .basket-amount {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.blueprint-manager-wrapper .basket-amount input.form-control {
+    width: 75px;
+}
+
+.blueprint-manager-wrapper .basket-remove {
+    margin-left: auto;
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .basket-total {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .request-filter {
+    width: auto;
+    min-width: 200px;
+}
+
+.blueprint-manager-wrapper #requestsTable > tbody > tr {
+    cursor: pointer;
+}
+
+.blueprint-manager-wrapper .request-open {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .request-open:focus-visible {
+    outline: 2px solid var(--bp-primary-start);
+    outline-offset: 2px;
+}
+
+.blueprint-manager-wrapper .request-stage {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    background: rgba(156, 163, 175, 0.2);
+    color: var(--bp-text-light);
+}
+
+.blueprint-manager-wrapper .stage-sent { background: rgba(255, 193, 7, 0.18); color: #ffd75e; }
+.blueprint-manager-wrapper .stage-approved,
+.blueprint-manager-wrapper .stage-copying { background: rgba(93, 173, 226, 0.18); color: #8cc8ee; }
+.blueprint-manager-wrapper .stage-ready,
+.blueprint-manager-wrapper .stage-contract_sent { background: rgba(102, 126, 234, 0.25); color: #c3ccfa; }
+.blueprint-manager-wrapper .stage-delivered { background: rgba(81, 207, 102, 0.18); color: var(--bp-blueprint-copy); }
+.blueprint-manager-wrapper .stage-rejected { background: rgba(220, 53, 69, 0.2); color: #ff8f9a; }
+
+.blueprint-manager-wrapper .request-flag {
+    color: var(--bp-warning);
+}
+
+.blueprint-manager-wrapper .request-line-out td:first-child {
+    opacity: 0.55;
+    text-decoration: line-through;
+}
+
+.blueprint-manager-wrapper .request-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+}
+
+.blueprint-manager-wrapper .request-details dt {
+    color: var(--bp-text-muted);
+    font-weight: 400;
+}
+
+.blueprint-manager-wrapper .request-details dd {
+    margin: 0;
+    color: var(--bp-text-white);
+    overflow-wrap: anywhere;
+}
+
+.blueprint-manager-wrapper .request-ask {
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border: 1px solid rgba(102, 126, 234, 0.4);
+    border-radius: var(--bp-radius-md);
+}
+
+.blueprint-manager-wrapper .contract-box {
+    padding: 0.9rem;
+    border: 1px solid rgba(102, 126, 234, 0.4);
+    border-radius: var(--bp-radius-md);
+    background: rgba(102, 126, 234, 0.08);
+}
+
+.blueprint-manager-wrapper .contract-box > div {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.blueprint-manager-wrapper .contract-box span {
+    flex: 0 0 90px;
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .contract-box code {
+    flex: 1;
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .programme-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.blueprint-manager-wrapper .programme-row > .form-control {
+    flex: 1 1 120px;
+    width: auto;
+}
+
+.blueprint-manager-wrapper .programme-grow {
+    flex: 2 1 220px;
+    min-width: 0;
+}
+
+.blueprint-manager-wrapper .class-unused td {
+    opacity: 0.6;
+}
+
+.blueprint-manager-wrapper .level-table td {
+    padding: 0.25rem 0.5rem;
+    vertical-align: middle;
+}
+
+.bp-toasts {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 2000;
+    max-width: 380px;
+}
+
+/* select2 places its list from the nearest positioned parent. */
+.blueprint-manager-wrapper .bp-dropdown-holder {
+    position: relative;
+}
+
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-selection,
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-dropdown,
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-search__field {
+    background-color: rgba(0, 0, 0, 0.35);
+    border-color: rgba(102, 126, 234, 0.35);
+    color: var(--bp-text-light);
+}
+
+/* It lies over the form, so it can't be see-through. */
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-dropdown {
+    background-color: var(--bp-dark-card);
+}
+
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-selection .select2-selection__rendered,
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-results__option {
+    color: var(--bp-text-light);
+}
+
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-selection .select2-selection__placeholder {
+    color: var(--bp-text-muted);
+}
+
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-selection--multiple .select2-selection__choice {
+    background-color: rgba(102, 126, 234, 0.2);
+    border-color: rgba(102, 126, 234, 0.5);
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option.select2-results__option--highlighted,
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option.select2-results__option--selected,
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option[aria-selected="true"]:not(.select2-results__option--highlighted) {
+    background-color: rgba(102, 126, 234, 0.35);
+    color: var(--bp-text-white);
+}
+
+.blueprint-manager-wrapper .select2-container--bootstrap-5 .select2-results__message {
+    color: var(--bp-text-muted);
+}
+
+/* On a phone the table is wider than the screen, which would leave the price
+   and the Add button out of sight. Each line wraps inside the screen instead. */
+@media (max-width: 576px) {
+    .blueprint-manager-wrapper .library-variants {
+        display: block;
+        position: sticky;
+        left: 0;
+        width: calc(100vw - 7rem);
+        margin-left: 0;
+    }
+
+    .blueprint-manager-wrapper .library-variants tbody {
+        display: block;
+    }
+
+    .blueprint-manager-wrapper .library-variants tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .blueprint-manager-wrapper .library-variants td {
+        display: block;
+        border: 0;
+        padding: 0.25rem 0.5rem;
+    }
+}

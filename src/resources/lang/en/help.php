@@ -208,72 +208,19 @@ return [
     'pattern_priority_desc' => 'If a container matches several configurations, the one with the highest priority is used. If only switched-off configurations match, the container stays out of the library, even inside a division you picked.',
 
     // Request System Section
-    'request_system_guide' => 'Request System Guide',
-    'creating_requests' => 'Creating Requests',
-    'creating_requests_desc' => 'To request a blueprint:',
-    'create_req_1' => 'Navigate to the <strong>Requests</strong> page',
-    'create_req_2' => 'Click <strong>"New Request"</strong>',
-    'create_req_3' => 'Select your corporation',
-    'create_req_4' => 'Choose the blueprint from the dropdown (shows only available blueprints)',
-    'create_req_5' => 'Specify quantity and runs (optional)',
-    'create_req_6' => 'Add notes explaining your need (optional but recommended)',
-    'create_req_7' => 'Submit the request',
     
-    'create_req_tip' => 'Tip',
-    'create_req_tip_desc' => 'Include details like "For market stock" or "Personal production" in notes to help managers prioritize.',
 
-    'request_states' => 'Request States',
-    'req_state_1' => '<strong>Pending:</strong> Awaiting manager review (yellow badge)',
-    'req_state_2' => '<strong>Approved:</strong> Accepted but not yet provided (green badge)',
-    'req_state_3' => '<strong>Rejected:</strong> Declined by manager with reason (red badge)',
-    'req_state_4' => '<strong>Fulfilled:</strong> Blueprint has been provided (purple badge)',
 
-    'managing_requests' => 'Managing Your Requests',
-    'manage_req_1' => '<strong>View All:</strong> See your request history with status filters',
-    'manage_req_2' => '<strong>Delete:</strong> Remove pending or rejected requests you no longer need',
-    'manage_req_3' => '<strong>Track Status:</strong> Receive Discord/Slack notifications when status changes',
 
-    'manager_workflow' => 'Manager Workflow',
-    'processing_requests' => 'Processing Requests',
-    'processing_desc' => 'As a manager, you can:',
     
-    'approve_requests' => '1. Approve Requests',
-    'approve_desc_1' => 'Review the request details',
-    'approve_desc_2' => 'Click "Approve" to accept',
-    'approve_desc_3' => 'Add notes about when/where to collect (optional)',
-    'approve_desc_4' => 'Request moves to "Approved" state',
 
-    'reject_requests' => '2. Reject Requests',
-    'reject_desc_1' => 'Click "Reject" on the request',
-    'reject_desc_2' => 'Provide a clear reason (e.g., "Out of stock", "Not for personal use")',
-    'reject_desc_3' => 'Requester is notified via Discord/Slack',
 
-    'fulfill_requests' => '3. Fulfill Requests',
-    'fulfill_desc_1' => 'After providing the blueprint in-game, click "Fulfill"',
-    'fulfill_desc_2' => 'Add notes about delivery location (optional)',
-    'fulfill_desc_3' => 'Request is marked complete and archived',
     
-    'best_practice' => 'Best Practice',
-    'best_practice_desc' => 'Mark requests as fulfilled immediately after contracting to keep accurate records.',
 
-    'request_notifications' => 'Request Notifications',
-    'notif_desc' => 'When webhooks are configured, notifications are sent for:',
     
-    'notif_new' => 'New Request (Blue)',
-    'notif_new_1' => 'Triggered when a member submits a request',
-    'notif_new_2' => 'Shows blueprint, quantity, requester, and notes',
 
-    'notif_approved' => 'Request Approved (Green)',
-    'notif_approved_1' => 'Sent when a manager approves the request',
-    'notif_approved_2' => 'Includes approver name and any notes',
 
-    'notif_rejected' => 'Request Rejected (Red)',
-    'notif_rejected_1' => 'Sent when a manager rejects the request',
-    'notif_rejected_2' => 'Shows rejector name and rejection reason',
 
-    'notif_fulfilled' => 'Request Fulfilled (Purple)',
-    'notif_fulfilled_1' => 'Sent when the blueprint is provided',
-    'notif_fulfilled_2' => 'Includes fulfiller name and delivery details',
 
     // Statistics Section
     'statistics_analytics_title' => 'Statistics & Analytics',
@@ -535,4 +482,96 @@ return [
     'help_4_3' => 'Description of the problem',
     'help_4_4' => 'Steps to reproduce',
     'help_4_5' => 'Any error messages',
+
+    'orders' => [
+        'member_title' => 'Asking for copies',
+        'member' => [
+            'Open the <strong>Library</strong>, find a blueprint and click it.',
+            'Pick how many copies you want from a line and press <strong>Add</strong>. Copies the library has are held for you.',
+            'If the corporation has the original, you can also <strong>order copies</strong> with the runs you need. The estimate shows before you order.',
+            'Pick where they should be delivered, add a note if it helps, and send. Everything in the basket goes out as one request.',
+            'Follow it under <strong>Requests</strong>. You can cancel it until its contract is out.',
+        ],
+        'basket_title' => 'Your basket',
+        'basket' => [
+            'Copies in your basket are held for 30 minutes, or as long as the programme says. Others see them as "in a basket" and can\'t take them.',
+            'When the time runs out, the copies are free again but the basket stays. Sending it holds them again, if they are still there.',
+            'Once sent, copies stay set aside until the request is delivered, rejected or cancelled.',
+            'The price is fixed when you send. <strong>Price on request</strong> means the manager agrees it with you.',
+        ],
+        'stages_title' => 'What the stages mean',
+        'stages' => [
+            '<strong>Waiting for approval:</strong> sent, and nobody has looked at it yet.',
+            '<strong>Approved:</strong> a manager accepted it.',
+            '<strong>Copying:</strong> a copy job for it is running.',
+            '<strong>Ready to contract:</strong> every copy is there.',
+            '<strong>Contract sent:</strong> a contract with the request\'s key is waiting for you in game.',
+            '<strong>Delivered:</strong> you accepted the contract, or a manager marked it delivered.',
+        ],
+        'manager_title' => 'Handling requests',
+        'manager' => [
+            'Open a request under <strong>Requests</strong> and approve or reject it. A single blueprint can be rejected and the rest still go out.',
+            'Start the copy jobs it needs. A job with the same blueprint, copies and runs is linked by itself. If yours differ, link the job by hand.',
+            'When everything is there, the request turns to <strong>Ready to contract</strong>. Its details show who the contract goes to, for how much, and the key to put in the description, each with a copy button.',
+            'Blueprint Manager finds the contract by its key, checks it, and marks the request delivered once it\'s accepted. Without a contract, press <strong>Mark delivered</strong>.',
+        ],
+        'flags_title' => 'What gets checked in a contract',
+        'flags' => [
+            'It goes to one of the requester\'s characters.',
+            'It holds the blueprints and amounts that were asked for. EVE doesn\'t say which ME, TE or runs a contracted copy has, so a wrong one shows up only as a set-aside copy that is still in the hangar.',
+            'It doesn\'t ask for more than the quote.',
+            'The key is used once.',
+            'A contract that is rejected, cancelled or runs out sends the request back to <strong>Ready to contract</strong>, with a note.',
+        ],
+        'old_title' => 'Requests from before 3.0',
+        'old' => 'They stay in the list and work as they did: approve, reject and mark delivered by hand.',
+        'notify_title' => 'Discord and Slack',
+        'notify' => [
+            '<strong>Created, approved, rejected, fulfilled:</strong> one message per request, listing its blueprints.',
+            '<strong>Copies ready to contract</strong> and <strong>Contract needs a look:</strong> for whoever makes the contracts.',
+            '<strong>Stock running low</strong> and <strong>Daily list of low stock:</strong> for whoever makes the copies.',
+            'The last four are new in 3.0 and off until you tick them on a webhook in Settings.',
+        ],
+    ],
+
+    'programmes_help' => [
+        'title' => 'Programmes & Prices',
+        'intro' => 'A programme is how a corporation hands out its copies. You don\'t need one to take requests, but prices, delivery, minimums and contract checks need it.',
+        'setup' => [
+            'Open <strong>Programmes & Prices</strong> and start one for your corporation. This needs the Settings permission.',
+            'Pick who the contracts come from: the corporation, or one character whose token SeAT has.',
+            'Add price classes and pick the branches of the blueprint tree each one covers. Tick one class as the default for everything else.',
+            'Add the places you deliver to, with a fee per request.',
+            'Decide what can be ordered. By default that\'s only blueprints the library shows an original of, so members don\'t learn what else you own.',
+        ],
+        'price_title' => 'How a price is worked out',
+        'price' => [
+            'Copies × (ISK per copy + runs × ISK per run) × the ME percentage × the TE percentage, rounded to the step you set.',
+            'A price set for a single blueprint goes first, then the class on the closest branch, then the default class.',
+            'ME 10 and TE 20 are 100%. Lower levels follow a straight line down to 50%, and you can change the end of the line or any level on it.',
+            'A sent request keeps its price when you change yours.',
+        ],
+        'people_title' => 'Who can do what',
+        'people' => [
+            '<strong>Managers</strong> named on a programme handle its requests, prices and minimums. They only need the View permission.',
+            '<strong>Viewers</strong> see its requests and stock and change nothing.',
+            'Name an account or a whole SeAT role. Only people with the Settings permission can name others.',
+            'The global <strong>Manage Requests</strong> permission still works, for the corporations its holder is in.',
+        ],
+    ],
+
+    'stock_help' => [
+        'title' => 'Stock',
+        'stock' => [
+            'Every blueprint with its originals, free copies, copies set aside, and copies being made.',
+            'Give a price class a <strong>minimum</strong> and blueprints with an original show as Low or Out when fewer copies are free. A single blueprint can have its own minimum, and 0 stops watching it.',
+            'A webhook can say when a blueprint drops below its minimum, and list everything that is low once a day.',
+            'Export the list to CSV, as filtered.',
+        ],
+        'missing_title' => 'Missing originals',
+        'missing' => [
+            'Tech I blueprints you don\'t own an original of. Pick the branches that matter to you on the programme.',
+            'If another corporation whose library you can see has one, it\'s named, so you know who to ask.',
+        ],
+    ],
 ];

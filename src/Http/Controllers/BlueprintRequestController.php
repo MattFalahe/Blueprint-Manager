@@ -2,575 +2,259 @@
 
 namespace BlueprintManager\Http\Controllers;
 
-use Illuminate\Routing\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use BlueprintManager\Models\BlueprintRequest as BlueprintRequestModel;
-use BlueprintManager\Services\LibraryStockService;
-use BlueprintManager\Services\DiscordNotificationService;
+use BlueprintManager\Exceptions\Refused;
+use BlueprintManager\Models\BasketLine;
+use BlueprintManager\Models\BlueprintRequest;
+use BlueprintManager\Models\Order;
 use BlueprintManager\Services\BlueprintAccessService;
+use BlueprintManager\Services\CopyJobTracker;
+use BlueprintManager\Services\DiscordNotificationService;
+use BlueprintManager\Services\OrderService;
+use BlueprintManager\Services\RequestEvents;
+use BlueprintManager\Services\RequestPresenter;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 
 class BlueprintRequestController extends Controller
 {
-    protected $stockService;
-    protected $notificationService;
-    protected $accessService;
+    use ActsForCorporations;
 
-    public function __construct(LibraryStockService $stockService, DiscordNotificationService $notificationService, BlueprintAccessService $accessService)
-    {
-        $this->stockService = $stockService;
-        $this->notificationService = $notificationService;
-        $this->accessService = $accessService;
+    /** Newest first, so a long history can't slow the page down. */
+    private const MOST_ROWS = 1000;
+
+    public function __construct(
+        private BlueprintAccessService $access,
+        private OrderService $orders,
+        private CopyJobTracker $jobs,
+        private RequestEvents $events,
+        private DiscordNotificationService $discord
+    ) {
     }
 
-    /**
-     * Publish a request-lifecycle event to the Manager Core EventBus so
-     * consumers (HR Manager) can build a per-member engagement signal.
-     * No-op + swallowed when Manager Core isn't installed, so the request
-     * workflow never depends on it. `character_id` is always the REQUESTER;
-     * the manager who acted rides in `actor_character_id`.
-     */
-    private function publishLifecycleEvent(string $topic, BlueprintRequestModel $req, ?int $actorCharacterId = null): void
-    {
-        if (!class_exists(\ManagerCore\Topics::class)) {
-            return;
-        }
-        try {
-            \ManagerCore\Topics::publish($topic, [
-                'request_id'         => (int) $req->id,
-                'corporation_id'     => (int) $req->corporation_id,
-                'character_id'       => (int) $req->character_id,
-                'blueprint_type_id'  => (int) $req->blueprint_type_id,
-                'quantity'           => (int) $req->quantity,
-                'runs'               => $req->runs !== null ? (int) $req->runs : null,
-                'status'             => (string) $req->status,
-                'actor_character_id' => $actorCharacterId !== null ? (int) $actorCharacterId : null,
-                'response_notes'     => $req->response_notes,
-                'occurred_at'        => now()->toIso8601String(),
-            ]);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('[Blueprint Manager] EventBus publish failed: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Display requests page
-     */
     public function index()
     {
-        $userCorpIds = $this->accessService->visibleCorporationIds();
-
-        $corpQuery = DB::table('corporation_infos')
-            ->join('corporation_blueprints', 'corporation_infos.corporation_id', '=', 'corporation_blueprints.corporation_id')
-            ->select('corporation_infos.corporation_id', 'corporation_infos.name')
-            ->distinct()
-            ->orderBy('corporation_infos.name');
-
-        if ($userCorpIds !== null) {
-            $corpQuery->whereIn('corporation_infos.corporation_id', $userCorpIds);
-        }
-
-        $corporations = $corpQuery->get();
-
-        // Resolve the user's SeAT main character. Requests are always
-        // submitted from the main so the requester attribution matches
-        // the user's recognised identity, not whichever alt was most
-        // recently linked. Null when the user has not picked a main yet.
-        $user = auth()->user();
-        $mainCharacter = null;
-        if ($user && !empty($user->main_character_id)) {
-            $mainCharacter = DB::table('character_infos')
-                ->where('character_id', $user->main_character_id)
-                ->select('character_id', 'name')
-                ->first();
-        }
-
-        // Check if user can manage requests
-        $canManageRequests = $user ? $user->can('blueprint-manager.manage_requests') : false;
-
-        return view('blueprint-manager::requests', compact('corporations', 'mainCharacter', 'canManageRequests'));
+        return view('blueprint-manager::requests', [
+            'canWatch' => $this->access->watchableCorporationIds() !== [],
+            'canRequest' => auth()->user()->can('blueprint-manager.request'),
+        ]);
     }
 
     /**
-     * Get the acting character ID for management actions (approve / reject /
-     * fulfill).
-     *
-     * Resolves to the SeAT main character (users.main_character_id) so the
-     * "Approved by / Rejected by / Fulfilled by" attribution in Discord
-     * notifications and request history always shows the user's recognised
-     * identity. Falls back to the most recently linked character only when
-     * no main is set, to keep the action functional during edge cases.
+     * The user's own requests, or everyone's in the corporations they handle.
      */
-    private function getUserCharacterId()
+    public function data(Request $request, RequestPresenter $presenter)
     {
-        $user = auth()->user();
-
-        if (!$user) {
-            return null;
-        }
-
-        if (!empty($user->main_character_id)) {
-            return $user->main_character_id;
-        }
-
-        $character = DB::table('refresh_tokens')
-            ->where('user_id', $user->id)
+        $own = $request->get('scope') !== 'all';
+        $characterIds = DB::table('refresh_tokens')
+            ->where('user_id', auth()->id())
             ->whereNull('deleted_at')
-            ->orderBy('created_at', 'desc')
-            ->first();
+            ->pluck('character_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $corporationIds = $this->access->watchableCorporationIds();
+        $manageable = $this->access->manageableCorporationIds();
 
-        return $character ? $character->character_id : null;
+        $orders = Order::where('stage', '<>', Order::BASKET)
+            ->when($own, fn ($query) => $query->where('user_id', auth()->id()))
+            ->when(!$own && $corporationIds !== null, fn ($query) => $query->whereIn('corporation_id', $corporationIds))
+            ->orderByDesc('sent_at')
+            ->limit(self::MOST_ROWS)
+            ->get();
+
+        $singles = BlueprintRequest::whereNull('order_id')
+            ->when($own, fn ($query) => $query->whereIn('character_id', $characterIds))
+            ->when(!$own && $corporationIds !== null, fn ($query) => $query->whereIn('corporation_id', $corporationIds))
+            ->orderByDesc('created_at')
+            ->limit(self::MOST_ROWS)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'requests' => array_merge(
+                $presenter->orders($orders, (int) auth()->id(), $manageable),
+                $presenter->singles($singles, $characterIds, $manageable)
+            ),
+        ]);
     }
 
-    /**
-     * Store new blueprint request
-     */
-    public function store(Request $request)
+    public function approve(Request $request, Order $order)
     {
-        try {
-            // Validate input. character_id is NOT accepted from the form —
-            // the requester is always resolved server-side to the user's
-            // SeAT main character.
-            $validated = $request->validate([
-                'corporation_id' => 'required|integer',
-                'blueprint_type_id' => 'required|integer',
-                'quantity' => 'required|integer|min:1|max:1000',
-                'runs' => 'nullable|integer|min:1',
-                'notes' => 'nullable|string|max:1000',
-            ]);
+        $this->allow('manageable', $order->corporation_id);
+        $this->orders->approve($order, $this->actingCharacterId(), $this->notes($request));
 
-            // Resolve the requesting character to the user's SeAT main so
-            // notifications and history consistently show the user's
-            // recognised identity, not a recently-linked alt.
-            $user = auth()->user();
-            $characterId = $user ? $user->main_character_id : null;
-
-            if (empty($characterId)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No main character is set on your SeAT account. Please set one in your SeAT profile before submitting blueprint requests.'
-                ], 400);
-            }
-
-            // Verify user has access to this corporation (own corp or a corp
-            // whose library has been shared with them).
-            $userCorpIds = $this->accessService->visibleCorporationIds();
-            if ($userCorpIds !== null && !in_array($validated['corporation_id'], $userCorpIds)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied to this corporation'
-                ], 403);
-            }
-
-            // Create request — character_id is the server-resolved main,
-            // not anything the form sent.
-            $blueprintRequest = BlueprintRequestModel::create([
-                'corporation_id' => $validated['corporation_id'],
-                'character_id' => $characterId,
-                'blueprint_type_id' => $validated['blueprint_type_id'],
-                'quantity' => $validated['quantity'],
-                'runs' => $validated['runs'],
-                'notes' => $validated['notes'],
-                'status' => 'pending',
-            ]);
-
-            // Send Discord notification
-            $this->notificationService->notifyRequestCreated($blueprintRequest);
-
-            // Publish to Manager Core EventBus (consumers like HR Manager).
-            $this->publishLifecycleEvent('blueprint.request.created', $blueprintRequest);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Blueprint request submitted successfully.',
-                'request' => $blueprintRequest->load(['blueprintType', 'character', 'corporation'])
-            ]);
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed.',
-                'errors' => $e->errors()
-            ], 422);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to submit request: ' . $e->getMessage()
-            ], 500);
-        }
+        return $this->done('approved');
     }
 
-    /**
-     * Get requests data for DataTables (AJAX)
-     */
-    public function getRequestsData(Request $request)
+    public function reject(Request $request, Order $order)
     {
-        try {
-            $viewType = $request->get('view_type', 'my'); // 'my' or 'manage'
-            $status = $request->get('status', ''); // Filter by status
-            
-            // Get all user's character IDs for filtering "my requests"
-            $userCharacterIds = DB::table('refresh_tokens')
-                ->where('user_id', auth()->id())
-                ->whereNull('deleted_at')
-                ->pluck('character_id')
-                ->toArray();
-            
-            // Build query
-            $query = BlueprintRequestModel::with(['blueprintType', 'character', 'corporation', 'approver', 'fulfiller'])
-                ->orderBy('created_at', 'desc');
+        $this->allow('manageable', $order->corporation_id);
+        $this->orders->reject($order, $this->actingCharacterId(), $this->notes($request, true));
 
-            if ($viewType === 'my') {
-                // Show only user's requests (from ANY of their characters)
-                $query->whereIn('character_id', $userCharacterIds);
-            } else {
-                // Show all requests user has access to (managers)
-                if (!auth()->user()->can('blueprint-manager.manage_requests')) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Access denied'
-                    ], 403);
-                }
-                
-                // Managers only ever see requests for corps they belong to.
-                // Library sharing grants view/request access, never request
-                // management, so this uses the manageable (own-corp) set.
-                $userCorpIds = $this->accessService->manageableCorporationIds();
-                if ($userCorpIds !== null) {
-                    $query->whereIn('corporation_id', $userCorpIds);
-                }
-            }
-
-            // Filter by status if provided
-            if ($status) {
-                $query->where('status', $status);
-            }
-
-            $requests = $query->get();
-
-            // Format data for DataTables
-            $data = $requests->map(function ($req) use ($userCharacterIds) {
-                return [
-                    'id' => $req->id,
-                    'corporation_name' => $req->corporation->name ?? 'Unknown',
-                    'blueprint_name' => $req->blueprintType->typeName ?? 'Unknown',
-                    'blueprint_type_id' => $req->blueprint_type_id,
-                    'character_name' => $req->character->name ?? 'Unknown',
-                    'character_id' => $req->character_id,
-                    'quantity' => $req->quantity,
-                    'runs' => $req->runs,
-                    'status' => $req->status,
-                    'notes' => $req->notes,
-                    'response_notes' => $req->response_notes,
-                    'created_at' => $req->created_at->format('Y-m-d H:i'),
-                    'approved_by' => $req->approver->name ?? null,
-                    'approved_at' => $req->approved_at ? $req->approved_at->format('Y-m-d H:i') : null,
-                    'fulfilled_by' => $req->fulfiller->name ?? null,
-                    'fulfilled_at' => $req->fulfilled_at ? $req->fulfilled_at->format('Y-m-d H:i') : null,
-                    'is_own' => in_array($req->character_id, $userCharacterIds),
-                ];
-            });
-
-            return response()->json([
-                'success' => true,
-                'data' => $data->values()
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to load requests: ' . $e->getMessage()
-            ], 500);
-        }
+        return $this->done('rejected');
     }
 
-    /**
-     * Approve a request
-     */
-    public function approve(Request $request, BlueprintRequestModel $blueprintRequest)
+    public function rejectLine(Request $request, Order $order, int $lineId)
     {
-        try {
-            // Verify permission
-            if (!auth()->user()->can('blueprint-manager.manage_requests')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied'
-                ], 403);
-            }
+        $this->allow('manageable', $order->corporation_id);
+        $this->orders->rejectLine($order, $lineId, $this->actingCharacterId(), $this->notes($request, true));
 
-            // Verify request is pending
-            if ($blueprintRequest->status !== 'pending') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Request is not pending'
-                ], 400);
-            }
-
-            // Get character ID
-            $characterId = $this->getUserCharacterId();
-            if (!$characterId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No character found'
-                ], 400);
-            }
-
-            // Approve request
-            $blueprintRequest->approve($characterId, $request->input('notes'));
-
-            // Get approver name for notification
-            $approverName = DB::table('character_infos')
-                ->where('character_id', $characterId)
-                ->value('name');
-
-            // Send Discord notification
-            $this->notificationService->notifyRequestApproved(
-                $blueprintRequest,
-                $approverName ?? 'Unknown',
-                $request->input('notes')
-            );
-
-            $this->publishLifecycleEvent('blueprint.request.approved', $blueprintRequest, $characterId);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Request approved successfully.'
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to approve request: ' . $e->getMessage()
-            ], 500);
-        }
+        return $this->done('line_rejected');
     }
 
-    /**
-     * Reject a request
-     */
-    public function reject(Request $request, BlueprintRequestModel $blueprintRequest)
+    public function ready(Order $order)
     {
-        try {
-            // Verify permission
-            if (!auth()->user()->can('blueprint-manager.manage_requests')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied'
-                ], 403);
-            }
+        $this->allow('manageable', $order->corporation_id);
+        $this->orders->markReady($order);
 
-            // Verify request is pending
-            if ($blueprintRequest->status !== 'pending') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Request is not pending'
-                ], 400);
-            }
-
-            // Validate notes required for rejection
-            $request->validate([
-                'notes' => 'required|string|max:1000',
-            ]);
-
-            // Get character ID
-            $characterId = $this->getUserCharacterId();
-            if (!$characterId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No character found'
-                ], 400);
-            }
-
-            // Reject request
-            $blueprintRequest->reject($characterId, $request->input('notes'));
-
-            // Get rejector name for notification
-            $rejectorName = DB::table('character_infos')
-                ->where('character_id', $characterId)
-                ->value('name');
-
-            // Send Discord notification
-            $this->notificationService->notifyRequestRejected(
-                $blueprintRequest,
-                $rejectorName ?? 'Unknown',
-                $request->input('notes')
-            );
-
-            $this->publishLifecycleEvent('blueprint.request.rejected', $blueprintRequest, $characterId);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Request rejected.'
-            ]);
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Notes are required for rejection.',
-                'errors' => $e->errors()
-            ], 422);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to reject request: ' . $e->getMessage()
-            ], 500);
-        }
+        return $this->done('ready');
     }
 
-    /**
-     * Fulfill a request
-     */
-    public function fulfill(Request $request, BlueprintRequestModel $blueprintRequest)
+    public function deliver(Request $request, Order $order)
     {
-        try {
-            // Verify permission
-            if (!auth()->user()->can('blueprint-manager.manage_requests')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied'
-                ], 403);
-            }
+        $this->allow('manageable', $order->corporation_id);
+        $this->orders->deliver($order, $this->actingCharacterId(), $this->notes($request));
 
-            // Verify request is approved
-            if ($blueprintRequest->status !== 'approved') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Request is not approved'
-                ], 400);
-            }
-
-            // Get character ID
-            $characterId = $this->getUserCharacterId();
-            if (!$characterId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No character found'
-                ], 400);
-            }
-
-            // Fulfill request
-            $blueprintRequest->fulfill($characterId, $request->input('notes'));
-
-            // Get fulfiller name for notification
-            $fulfillerName = DB::table('character_infos')
-                ->where('character_id', $characterId)
-                ->value('name');
-
-            // Send Discord notification
-            $this->notificationService->notifyRequestFulfilled(
-                $blueprintRequest,
-                $fulfillerName ?? 'Unknown',
-                $request->input('notes')
-            );
-
-            $this->publishLifecycleEvent('blueprint.request.fulfilled', $blueprintRequest, $characterId);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Request marked as fulfilled.'
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to fulfill request: ' . $e->getMessage()
-            ], 500);
-        }
+        return $this->done('delivered');
     }
 
-    /**
-     * Delete a request (user can delete their own pending requests)
-     */
-    public function destroy(BlueprintRequestModel $blueprintRequest)
+    public function cancel(Order $order)
     {
-        try {
-            // Get all user's character IDs
-            $userCharacterIds = DB::table('refresh_tokens')
-                ->where('user_id', auth()->id())
-                ->whereNull('deleted_at')
-                ->pluck('character_id')
-                ->toArray();
-
-            // Check if user owns this request or has manage permission
-            $canManage = auth()->user()->can('blueprint-manager.manage_requests');
-            $isOwner = in_array($blueprintRequest->character_id, $userCharacterIds);
-
-            if (!$canManage && !$isOwner) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied - you can only delete your own requests'
-                ], 403);
-            }
-
-            // Only allow deleting pending or rejected requests
-            if (!in_array($blueprintRequest->status, ['pending', 'rejected'])) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Only pending or rejected requests can be deleted'
-                ], 400);
-            }
-
-            $blueprintRequest->delete();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Request deleted successfully.'
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to delete request: ' . $e->getMessage()
-            ], 500);
+        if ($order->user_id !== (int) auth()->id()) {
+            throw Refused::because('no_access', [], 403);
         }
+
+        $this->orders->cancel($order);
+
+        return $this->done('cancelled');
     }
 
-    /**
-     * Get available blueprints for a corporation (AJAX)
-     */
-    public function getAvailableBlueprints($corporationId)
+    public function jobs(Order $order, int $lineId)
     {
-        try {
-            // Verify user has access (own corp or a shared library)
-            $userCorpIds = $this->accessService->visibleCorporationIds();
-            if ($userCorpIds !== null && !in_array($corporationId, $userCorpIds)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Access denied'
-                ], 403);
-            }
+        $line = $this->lineToMake($order, $lineId);
 
-            $library = $this->stockService->library((int) $corporationId);
-
-            // Format for Select2. The first variant is an original when the
-            // library shows one, so read past it to tell whether copies exist.
-            $options = array_map(function ($type) use ($library) {
-                $variants = collect($type['variants']);
-                $isBpo = $variants->every(fn ($variant) => $variant['original']);
-                $shelf = $variants->pluck('shelf')->first(fn ($position) => $position !== null);
-                $category = $shelf === null
-                    ? trans('blueprint-manager::common.unsorted')
-                    : $library['shelves'][$shelf];
-
-                return [
-                    'id' => $type['id'],
-                    'text' => $type['name'] . ' (' . ($isBpo ? 'BPO' : 'BPC') . ' - ' . $category . ')',
-                    'category' => $category,
-                    'is_bpo' => $isBpo,
-                ];
-            }, $library['types']);
-
-            return response()->json([
-                'success' => true,
-                'blueprints' => $options
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to load blueprints: ' . $e->getMessage()
-            ], 500);
-        }
+        return response()->json([
+            'success' => true,
+            'jobs' => $this->jobs->candidates($line)->map(fn ($job) => [
+                'id' => (int) $job->job_id,
+                'copies' => (int) $job->runs,
+                'runs' => (int) $job->licensed_runs,
+                'status' => $job->status,
+                'end' => strtotime($job->end_date . ' UTC'),
+            ])->all(),
+        ]);
     }
 
+    public function linkJob(Request $request, Order $order, int $lineId)
+    {
+        $line = $this->lineToMake($order, $lineId);
+        $jobId = (int) $request->validate(['job_id' => 'required|integer'])['job_id'];
+
+        $this->jobs->link($line, $jobId, (int) auth()->id());
+        $this->orders->refreshMaking($order);
+
+        return $this->done('job_linked');
+    }
+
+    public function unlinkJob(Order $order, int $jobId)
+    {
+        $this->allow('manageable', $order->corporation_id);
+        DB::table('blueprint_order_jobs')->where('order_id', $order->id)->where('job_id', $jobId)->delete();
+
+        if (in_array($order->stage, Order::MAKING, true)) {
+            $this->orders->refreshMaking($order);
+        }
+
+        return $this->done('job_unlinked');
+    }
+
+    // Requests from before 3.0: one blueprint each, no basket, no contract check.
+
+    public function approveSingle(Request $request, BlueprintRequest $blueprintRequest)
+    {
+        $actor = $this->single($blueprintRequest, 'pending');
+        $blueprintRequest->approve($actor, $notes = $this->notes($request));
+        $this->discord->notifyRequestApproved($blueprintRequest, $this->characterName($actor), $notes);
+        $this->events->publish('approved', $blueprintRequest, $actor);
+
+        return $this->done('approved');
+    }
+
+    public function rejectSingle(Request $request, BlueprintRequest $blueprintRequest)
+    {
+        $actor = $this->single($blueprintRequest, 'pending');
+        $blueprintRequest->reject($actor, $notes = $this->notes($request, true));
+        $this->discord->notifyRequestRejected($blueprintRequest, $this->characterName($actor), $notes);
+        $this->events->publish('rejected', $blueprintRequest, $actor);
+
+        return $this->done('rejected');
+    }
+
+    public function fulfillSingle(Request $request, BlueprintRequest $blueprintRequest)
+    {
+        $actor = $this->single($blueprintRequest, 'approved');
+        $blueprintRequest->fulfill($actor, $notes = $this->notes($request));
+        $this->discord->notifyRequestFulfilled($blueprintRequest, $this->characterName($actor), $notes);
+        $this->events->publish('fulfilled', $blueprintRequest, $actor);
+
+        return $this->done('delivered');
+    }
+
+    public function destroySingle(BlueprintRequest $blueprintRequest)
+    {
+        $own = DB::table('refresh_tokens')
+            ->where('user_id', auth()->id())
+            ->whereNull('deleted_at')
+            ->where('character_id', $blueprintRequest->character_id)
+            ->exists();
+
+        if (!$own) {
+            $this->allow('manageable', $blueprintRequest->corporation_id);
+        }
+
+        if ($blueprintRequest->order_id !== null || !in_array($blueprintRequest->status, ['pending', 'rejected'], true)) {
+            throw Refused::because('moved_on', [], 409);
+        }
+
+        $blueprintRequest->delete();
+
+        return $this->done('deleted');
+    }
+
+    private function single(BlueprintRequest $request, string $status): int
+    {
+        $this->allow('manageable', $request->corporation_id);
+
+        if ($request->order_id !== null || $request->status !== $status) {
+            throw Refused::because('moved_on', [], 409);
+        }
+
+        return $this->actingCharacterId();
+    }
+
+    private function lineToMake(Order $order, int $lineId): BlueprintRequest
+    {
+        $this->allow('manageable', $order->corporation_id);
+
+        if (!in_array($order->stage, Order::MAKING, true)) {
+            throw Refused::because('moved_on', [], 409);
+        }
+
+        return $order->lines()->where('source', BasketLine::ORDER)->where('status', 'approved')->findOrFail($lineId);
+    }
+
+    private function notes(Request $request, bool $required = false): ?string
+    {
+        return $request->validate(['notes' => ($required ? 'required' : 'nullable') . '|string|max:1000'])['notes'] ?? null;
+    }
+
+    private function characterName(int $characterId): string
+    {
+        return DB::table('character_infos')->where('character_id', $characterId)->value('name') ?? 'Unknown';
+    }
+
+    private function done(string $what)
+    {
+        return response()->json(['success' => true, 'message' => trans('blueprint-manager::orders.done.' . $what)]);
+    }
 }

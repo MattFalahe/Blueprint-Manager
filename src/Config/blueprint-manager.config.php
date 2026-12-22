@@ -9,7 +9,7 @@ return [
 
     // Plugin version (fallback for the Version Status card when Composer
     // metadata is unavailable, e.g. running from a dev branch).
-    'version' => '2.0.0',
+    'version' => '3.0.0',
 
     // Default categories for blueprint display
     'default_categories' => [

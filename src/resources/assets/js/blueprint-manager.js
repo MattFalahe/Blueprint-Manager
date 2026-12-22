@@ -1,0 +1,70 @@
+/*
+ * Shared by Blueprint Manager's pages. Needs jQuery, and Select2 for pickers.
+ */
+window.BlueprintManager = (function($) {
+    'use strict';
+
+    const MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+
+    function esc(value) {
+        return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, m => MAP[m]);
+    }
+
+    function fill(line, values) {
+        return Object.entries(values || {}).reduce((text, [name, value]) => text.replace(':' + name, value), line);
+    }
+
+    function isk(value) {
+        return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' ISK';
+    }
+
+    function when(seconds) {
+        return seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    }
+
+    // What went wrong, in the server's words when it has some.
+    function reason(xhr, otherwise) {
+        const answer = xhr.responseJSON || {};
+        const first = answer.errors ? Object.values(answer.errors)[0] : null;
+        return (first && first[0]) || (xhr.status < 500 && answer.message) || otherwise;
+    }
+
+    function send(method, url, data) {
+        return $.ajax({
+            url: url,
+            method: method,
+            contentType: 'application/json',
+            data: method === 'GET' ? data : JSON.stringify(data || {}),
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
+        });
+    }
+
+    function toast(kind, message) {
+        let holder = $('#bpToasts');
+        if (!holder.length) holder = $('<div id="bpToasts" class="blueprint-manager-wrapper bp-toasts" role="status" aria-live="polite"></div>').appendTo('body');
+        const note = $('<div class="alert alert-' + kind + '"></div>').text(message).appendTo(holder);
+        setTimeout(() => note.fadeOut(200, () => note.remove()), kind === 'danger' ? 8000 : 4000);
+    }
+
+    // http pages have no clipboard API, and many SeAT installs run on http.
+    function copy(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        const box = $('<textarea style="position:fixed;opacity:0"></textarea>').val(text).appendTo($('.modal.show').get(0) || 'body').trigger('select');
+        const done = document.execCommand('copy');
+        box.remove();
+        return done ? Promise.resolve() : Promise.reject();
+    }
+
+    function search($select, url, placeholder) {
+        $select.select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: placeholder,
+            minimumInputLength: 2,
+            dropdownParent: $select.closest('.bp-dropdown-holder'),
+            ajax: { url: url, delay: 250, data: params => ({ q: params.term }) }
+        });
+    }
+
+    return { esc, fill, isk, when, reason, send, toast, copy, search };
+})(jQuery);

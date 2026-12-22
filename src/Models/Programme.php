@@ -1,0 +1,70 @@
+<?php
+
+namespace BlueprintManager\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Seat\Eveapi\Models\Corporation\CorporationInfo;
+
+/**
+ * How one corporation runs its library. A corporation without one still takes
+ * requests, at "price on request" and without contract checks.
+ */
+class Programme extends Model
+{
+    public const ISSUER_CORPORATION = 'corporation';
+    public const ISSUER_CHARACTER = 'character';
+
+    public const ORDER_NONE = 'none';
+    public const ORDER_SHOWN = 'shown';
+    public const ORDER_ALL = 'all';
+
+    public const DEFAULT_HOLD_MINUTES = 30;
+
+    protected $table = 'blueprint_programmes';
+
+    protected $fillable = [
+        'corporation_id',
+        'enabled',
+        'contract_issuer',
+        'issuer_character_id',
+        'order_scope',
+        'hold_minutes',
+        'price_step',
+        'cheapest_percent',
+        'baseline_groups',
+    ];
+
+    protected $attributes = [
+        'enabled' => true,
+        'contract_issuer' => self::ISSUER_CORPORATION,
+        'order_scope' => self::ORDER_SHOWN,
+        'hold_minutes' => self::DEFAULT_HOLD_MINUTES,
+        'price_step' => 1000,
+        'cheapest_percent' => 50,
+    ];
+
+    protected $casts = [
+        'corporation_id' => 'integer',
+        'enabled' => 'boolean',
+        'issuer_character_id' => 'integer',
+        'hold_minutes' => 'integer',
+        'price_step' => 'integer',
+        'cheapest_percent' => 'float',
+        'baseline_groups' => 'array',
+    ];
+
+    public static function ofCorporation(int $corporationId): ?self
+    {
+        return static::where('corporation_id', $corporationId)->first();
+    }
+
+    public function corporation()
+    {
+        return $this->belongsTo(CorporationInfo::class, 'corporation_id', 'corporation_id');
+    }
+
+    public function classes()
+    {
+        return $this->hasMany(PriceClass::class, 'programme_id')->orderBy('name');
+    }
+}

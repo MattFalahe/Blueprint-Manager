@@ -5,8 +5,16 @@ namespace BlueprintManager\Http\Controllers;
 use BlueprintManager\Models\BlueprintContainerConfig;
 use BlueprintManager\Models\BlueprintDetectionSettings;
 use BlueprintManager\Models\BlueprintRequest;
+use BlueprintManager\Jobs\SyncRequests;
+use BlueprintManager\Models\Hold;
+use BlueprintManager\Models\Order;
+use BlueprintManager\Models\Programme;
 use BlueprintManager\Models\WebhookConfig;
+use BlueprintManager\Services\ContractTracker;
+use BlueprintManager\Services\OrderService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Seat\Web\Http\Controllers\Controller;
@@ -18,7 +26,7 @@ use Seat\Web\Http\Controllers\Controller;
  *   Tier 1 (universal): Health Checks (default) / Master Test /
  *                       System Validation / Settings Health / Data Integrity
  *   Tier 2 (notification plugin): Notification Testing
- *   Tier 3 (domain trace): Request Trace
+ *   Tier 3 (domain trace): Request Trace, Programmes
  *
  * Every check is read-only and cheap (DB counts + a few SDE/Schema lookups),
  * so the page builds all tabs in one pass — no lazy-loading needed. Every
@@ -33,6 +41,19 @@ class BlueprintDiagnosticController extends Controller
         'blueprint_container_configs',
         'blueprint_detection_settings',
         'blueprint_webhook_configs',
+        'blueprint_programmes',
+        'blueprint_programme_access',
+        'blueprint_price_classes',
+        'blueprint_price_class_groups',
+        'blueprint_price_overrides',
+        'blueprint_level_multipliers',
+        'blueprint_destinations',
+        'blueprint_orders',
+        'blueprint_basket_lines',
+        'blueprint_holds',
+        'blueprint_order_jobs',
+        'blueprint_stock_thresholds',
+        'blueprint_stock_state',
     ];
 
     /** SeAT-synced tables Blueprint Manager reads from. */
@@ -42,7 +63,15 @@ class BlueprintDiagnosticController extends Controller
         'character_affiliations',
         'refresh_tokens',
         'corporation_assets',
+        'corporation_industry_jobs',
+        'contract_details',
+        'contract_items',
+        'corporation_contracts',
+        'character_contracts',
         'invTypes',
+        'invGroups',
+        'invMarketGroups',
+        'invMetaTypes',
     ];
 
     /** The only request statuses the workflow + migration enum recognise. */
@@ -73,6 +102,7 @@ class BlueprintDiagnosticController extends Controller
         $dataIntegrity    = $this->dataIntegrity();
         $masterTest       = $this->masterTest($systemValidation, $dataIntegrity);
         $webhooks         = $this->webhookList();
+        $programmes       = $this->programmeChecks();
 
         // Request Trace (Tier 3): walk one request through its lifecycle when
         // an id is supplied via the trace form (GET ?trace_id=N).
@@ -91,6 +121,7 @@ class BlueprintDiagnosticController extends Controller
             'settingsHealth',
             'dataIntegrity',
             'webhooks',
+            'programmes',
             'trace',
             'traceId',
             'managerCore'
@@ -372,6 +403,10 @@ class BlueprintDiagnosticController extends Controller
             if ($w->notify_approved)  $cats[] = 'approved';
             if ($w->notify_rejected)  $cats[] = 'rejected';
             if ($w->notify_fulfilled) $cats[] = 'fulfilled';
+            if ($w->notify_ready) $cats[] = 'copies ready';
+            if ($w->notify_contract_flagged) $cats[] = 'contract needs a look';
+            if ($w->notify_stock_low) $cats[] = 'stock low';
+            if ($w->notify_stock_summary) $cats[] = 'daily stock list';
 
             return [
                 'id'            => (int) $w->id,
@@ -383,6 +418,105 @@ class BlueprintDiagnosticController extends Controller
                 'webhook_url'  => (string) $w->webhook_url,
             ];
         })->all();
+    }
+
+    // -----------------------------------------------------------------
+    // Tab — Programmes (setup, and how fresh the data it follows is)
+    // -----------------------------------------------------------------
+
+    /**
+     * @return array<string, array> checks by section title
+     */
+    private function programmeChecks(): array
+    {
+        if (count($this->tablesPresent(self::PLUGIN_TABLES)) !== count(self::PLUGIN_TABLES)) {
+            return ['Everywhere' => [$this->check('Tables', 'fail', 'Some are missing', 'See Health Checks. Restart SeAT to run the migrations.')]];
+        }
+
+        $programmes = Programme::with('corporation')->get();
+        $last = Cache::get(SyncRequests::LAST_RUN);
+        $late = $last === null || $last < now()->subMinutes(45)->getTimestamp();
+        $stale = Hold::where('kind', Hold::BASKET)->where('expires_at', '<', now()->subDays(2))->count();
+        $over = Hold::where('kind', Hold::REQUEST)->whereNotIn('order_id', Order::whereIn('stage', Order::OPEN)->select('id'))->count();
+
+        $sections = ['Everywhere' => [
+            $this->check(
+                'Last check of jobs, contracts and stock',
+                $late && $programmes->isNotEmpty() ? 'warn' : 'ok',
+                $last === null ? 'Never ran' : Carbon::createFromTimestamp($last)->diffForHumans(),
+                $late ? 'It runs every 15 minutes. If it stays late, check that the queue and scheduler run. By hand: docker exec -it seat-docker-front-1 php artisan blueprint-manager:sync --now' : null
+            ),
+            $this->check('Holds left over from old baskets', $stale === 0 ? 'ok' : 'warn', (string) $stale, $stale ? 'They no longer count, and the next check removes them.' : null),
+            $this->check('Holds of requests that are over', $over === 0 ? 'ok' : 'warn', (string) $over, $over ? 'These copies are kept back for nobody.' : null),
+        ]];
+
+        if ($programmes->isEmpty()) {
+            $sections['Everywhere'][] = $this->check('Programmes', 'ok', 'None yet', 'Requests work without one, with the price on request.');
+        }
+
+        foreach ($programmes as $programme) {
+            $sections[$programme->corporation->name ?? '#' . $programme->corporation_id] = $this->programmeSection($programme);
+        }
+
+        return $sections;
+    }
+
+    private function programmeSection(Programme $programme): array
+    {
+        $classes = $programme->classes()->get();
+        $default = $classes->firstWhere('is_default', true);
+        $checks = [
+            $this->check('Taking requests', 'ok', $programme->enabled ? 'Yes' : 'No, switched off'),
+            $this->check(
+                'Price classes',
+                $classes->isEmpty() || !$default ? 'warn' : 'ok',
+                $classes->count() . ($default ? ', the rest go to ' . $default->name : ''),
+                $classes->isEmpty() ? 'Every price is on request.' : ($default ? null : 'No class covers the rest of the tree, so blueprints outside the picked branches have their price on request.')
+            ),
+        ];
+
+        $byCharacter = $programme->contract_issuer === Programme::ISSUER_CHARACTER;
+
+        if ($byCharacter) {
+            $token = DB::table('refresh_tokens')->where('character_id', $programme->issuer_character_id)->whereNull('deleted_at')->exists();
+            $checks[] = $this->check(
+                'Contracts come from',
+                $token ? 'ok' : 'fail',
+                $this->characterName((int) $programme->issuer_character_id) ?? '#' . $programme->issuer_character_id,
+                $token ? null : 'SeAT has no valid token for this character, so it never sees their contracts.'
+            );
+        }
+
+        $known = DB::table($byCharacter ? 'character_contracts' : 'corporation_contracts')
+            ->where($byCharacter ? 'character_id' : 'corporation_id', $byCharacter ? $programme->issuer_character_id : $programme->corporation_id);
+        $newest = (clone $known)->max('created_at');
+        $checks[] = $this->check(
+            'Contracts SeAT knows of',
+            $newest === null ? 'warn' : 'ok',
+            $newest === null ? 'None' : 'Newest one arrived ' . Carbon::parse($newest)->diffForHumans(),
+            $newest === null ? 'Without them no request is marked delivered by itself. The token needs the contracts scope' . ($byCharacter ? '.' : ', and its character a role in the corporation that can read them.') : null
+        );
+
+        $jobs = DB::table('corporation_industry_jobs')->where('corporation_id', $programme->corporation_id)->max('updated_at');
+        $checks[] = $this->check(
+            'Industry jobs',
+            $jobs === null ? 'warn' : 'ok',
+            $jobs === null ? 'None' : 'Last change ' . Carbon::parse($jobs)->diffForHumans(),
+            $jobs === null ? 'Without them, copies being made are not matched to their requests.' : null
+        );
+
+        $loose = app(ContractTracker::class)->contracts($programme, now()->subDays(30))
+            ->flatMap(fn ($contract) => preg_match_all(OrderService::KEY_PATTERN, (string) $contract->title, $keys) ? array_map('strtolower', $keys[0]) : [])
+            ->unique();
+        $loose = $loose->diff(Order::whereIn('order_key', $loose)->pluck('order_key'));
+        $checks[] = $this->check(
+            'Keys in contracts that match no request (30 days)',
+            $loose->isEmpty() ? 'ok' : 'warn',
+            (string) $loose->count(),
+            $loose->isEmpty() ? null : 'Probably typed wrong: ' . $loose->take(10)->implode(', ')
+        );
+
+        return $checks;
     }
 
     // -----------------------------------------------------------------

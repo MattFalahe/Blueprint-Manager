@@ -58,7 +58,7 @@ class BlueprintLibraryController extends Controller
                 ], 403);
             }
 
-            return response()->json(['success' => true] + $this->stockService->library($corporationId));
+            return response()->json(['success' => true] + $this->stockService->page($corporationId, (int) auth()->id()));
 
         } catch (\Throwable $e) {
             Log::error('Blueprint Manager - Failed to load the library of corporation ' . $corporationId . ': ' . $e->getMessage());

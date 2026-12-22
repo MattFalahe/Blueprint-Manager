@@ -29,11 +29,13 @@ class BlueprintTreeService
     private array $parents = [];
 
     /**
-     * @return array{branches: array<int, array{name: string, parent: int|null}>, types: array<int, int>}
+     * `formulas` are the reaction formulas, which EVE doesn't let anyone copy.
+     *
+     * @return array{branches: array<int, array{name: string, parent: int|null}>, types: array<int, int>, formulas: int[]}
      */
     public function tree(): array
     {
-        $key = 'blueprint-manager:tree:' . md5((string) $this->sdeVersion());
+        $key = 'blueprint-manager:tree:2:' . md5((string) $this->sdeVersion());
 
         $tree = Cache::get($key);
 
@@ -77,11 +79,16 @@ class BlueprintTreeService
         $blueprints = DB::table('invTypes')
             ->join('invGroups', 'invGroups.groupID', '=', 'invTypes.groupID')
             ->where('invGroups.categoryID', self::CATEGORY_BLUEPRINT)
-            ->get(['invTypes.typeID', 'invTypes.groupID', 'invTypes.typeName', 'invTypes.marketGroupID']);
+            ->get(['invTypes.typeID', 'invTypes.groupID', 'invTypes.typeName', 'invTypes.marketGroupID', 'invGroups.groupName']);
 
         return [
             'branches' => $branches,
             'types' => $this->place($blueprints, $branches),
+            'formulas' => $blueprints
+                ->filter(fn ($type) => str_contains((string) $type->groupName, 'Reaction Formula'))
+                ->map(fn ($type) => (int) $type->typeID)
+                ->values()
+                ->all(),
         ];
     }
 

@@ -4,15 +4,18 @@
 @section('page_header', trans('blueprint-manager::common.blueprint_library'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=6">
 @endpush
 
 @section('full')
+@php
+    $canRequest = $corporations->isNotEmpty() && auth()->user()->can('blueprint-manager.request');
+@endphp
 <div class="blueprint-manager-wrapper">
 
 <div class="container-fluid">
     <div class="row">
-        <div class="col-12">
+        <div class="{{ $canRequest ? 'col-xl-9' : 'col-12' }}">
 
             <div class="card card-dark">
                 <div class="card-header library-header">
@@ -75,6 +78,12 @@
                         <p>{{ trans('blueprint-manager::common.loading') }}</p>
                     </div>
 
+                    @can('blueprint-manager.request')
+                    <div class="info-banner" id="libraryClosed" style="display: none;">
+                        <i class="fas fa-pause-circle"></i> {{ trans('blueprint-manager::basket.closed') }}
+                    </div>
+                    @endcan
+
                     <div id="libraryTableHolder" class="table-responsive" style="display: none;">
                         <table id="libraryTable" class="table table-striped table-hover" style="width:100%">
                             <thead>
@@ -97,6 +106,36 @@
             </div>
 
         </div>
+
+        @if($canRequest)
+        <div class="col-xl-3">
+            <div class="card card-dark basket" id="basket">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-shopping-basket"></i> {{ trans('blueprint-manager::basket.title') }}</h3>
+                    <span class="basket-time" id="basketTime"></span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-0" id="basketEmpty">{{ trans('blueprint-manager::basket.empty') }}</p>
+                    <div id="basketFull" style="display: none;">
+                        <ul class="basket-lines" id="basketLines"></ul>
+                        <div class="form-group" id="basketDestinationGroup">
+                            <label for="basketDestination">{{ trans('blueprint-manager::basket.destination') }}</label>
+                            <select id="basketDestination" class="form-control form-control-sm"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="basketNotes">{{ trans('blueprint-manager::basket.notes') }}</label>
+                            <textarea id="basketNotes" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
+                        </div>
+                        <div class="basket-total"><span>{{ trans('blueprint-manager::basket.total') }}</span><strong id="basketTotal"></strong></div>
+                        <button type="button" class="btn btn-bp-primary btn-block" id="basketSend">
+                            <i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::basket.send') }}
+                        </button>
+                        <button type="button" class="btn btn-link btn-sm btn-block" id="basketClear">{{ trans('blueprint-manager::basket.clear') }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
     </div>
 </div>
 
@@ -109,14 +148,19 @@
     $libraryText = collect([
         'all', 'unsorted', 'other', 'types', 'types_one', 'available', 'none_free', 'in_job', 'originals', 'originals_one',
         'original', 'runs', 'runs_one', 'copying', 'researching', 'ready', 'left', 'job_copying', 'job_me', 'job_te',
-        'empty', 'empty_search', 'failed',
+        'empty', 'empty_search', 'failed', 'mine', 'baskets', 'pending',
     ])->mapWithKeys(fn ($key) => [$key => trans('blueprint-manager::common.library_js.' . $key)]);
 @endphp
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=1"></script>
 <script>
 $(document).ready(function() {
     const text = @json($libraryText);
     const dataUrl = '{{ route('blueprint-manager.library.data', ['corporation_id' => '__CORP__']) }}';
     const available = @json($corporations->pluck('corporation_id'));
+    const basketText = @json(trans('blueprint-manager::basket.js'));
+    const basketUrl = '{{ route('blueprint-manager.basket', ['corporationId' => '__CORP__']) }}';
+    const canRequest = @json(auth()->user()->can('blueprint-manager.request'));
+    const BP = window.BlueprintManager;
     const UNSORTED = 'unsorted';
     const UNPLACED = 0;
 
@@ -128,14 +172,8 @@ $(document).ready(function() {
     let shelf = null;
     let branch = null;
 
-    function escapeHtml(value) {
-        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-        return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, m => map[m]);
-    }
-
-    function say(key, values) {
-        return Object.entries(values || {}).reduce((line, [name, value]) => line.replace(':' + name, value), text[key]);
-    }
+    const escapeHtml = BP.esc;
+    const say = (key, values) => BP.fill(text[key], values);
 
     function sayCount(key, count) {
         return say(count === 1 ? key + '_one' : key, { count: count });
@@ -191,6 +229,7 @@ $(document).ready(function() {
 
     function stockCell(row) {
         const badges = [row.free ? badge('free', say('available', { count: row.free })) : badge('none', text.none_free)];
+        badges.push(...heldBadges(row));
         if (row.busy) badges.push(badge('busy', say('in_job', { count: row.busy })));
         if (row.originals) badges.push(badge('original', sayCount('originals', row.originals)));
 
@@ -200,6 +239,14 @@ $(document).ready(function() {
         if (research) badges.push(badge('research', text.researching, localTime(research.end)));
 
         return badges.join(' ');
+    }
+
+    function heldBadges(row) {
+        const badges = [];
+        if (row.mine) badges.push(badge('mine', say('mine', { count: row.mine })));
+        if (row.baskets) badges.push(badge('held', say('baskets', { count: row.baskets })));
+        if (row.pending) badges.push(badge('held', say('pending', { count: row.pending })));
+        return badges;
     }
 
     function timeLeft(end) {
@@ -221,6 +268,7 @@ $(document).ready(function() {
         row.variants.forEach(function(variant) {
             const stock = [];
             if (variant.free) stock.push(variant.original ? badge('original', sayCount('originals', variant.free)) : badge('free', say('available', { count: variant.free })));
+            stock.push(...heldBadges(variant));
             if (variant.busy) stock.push(badge('busy', say('in_job', { count: variant.busy })));
 
             html += '<tr>'
@@ -229,9 +277,12 @@ $(document).ready(function() {
                 + '<td>' + escapeHtml(variant.original ? text.original : sayCount('runs', variant.runs)) + '</td>'
                 + '<td>' + stock.join(' ') + '</td>'
                 + '<td class="text-muted">' + variant.containers.map(escapeHtml).join(', ') + '</td>'
+                + (canRequest && library.programme ? '<td>' + (variant.original ? '' : priceOf(variant.price)) + '</td>' : '')
+                + (taking() ? '<td>' + takeForm(row, variant) + '</td>' : '')
                 + '</tr>';
         });
         html += '</tbody></table>';
+        if (taking() && row.order) html += orderForm(row);
 
         row.jobs.forEach(function(job) {
             const done = Math.min(100, Math.max(0, Math.round((Date.now() / 1000 - job.start) / Math.max(1, job.end - job.start) * 100)));
@@ -247,7 +298,61 @@ $(document).ready(function() {
         return html;
     }
 
-    $('#libraryTable tbody').on('click', 'tr', function() {
+    // Requests can be off for this user, or for the library.
+    function taking() {
+        return canRequest && (!library.programme || library.programme.open);
+    }
+
+    function priceOf(price) {
+        return price === null || price === undefined ? '<span class="text-muted">' + escapeHtml(basketText.on_request) + '</span>' : escapeHtml(BP.isk(price));
+    }
+
+    function takeForm(row, variant) {
+        if (variant.original || !variant.free) return '';
+        return '<form class="library-add" data-kind="take" data-type="' + row.id + '" data-me="' + variant.me + '" data-te="' + variant.te + '" data-runs="' + variant.runs + '">'
+            + '<input type="number" class="form-control form-control-sm" name="quantity" value="1" min="1" max="' + variant.free + '" required aria-label="' + escapeHtml(basketText.copies) + '">'
+            + '<button type="submit" class="btn btn-sm btn-bp-primary"><i class="fas fa-plus"></i> ' + escapeHtml(basketText.add) + '</button></form>';
+    }
+
+    function orderForm(row) {
+        const order = row.order;
+        return '<form class="library-add library-order" data-kind="order" data-type="' + row.id + '">'
+            + '<strong>' + escapeHtml(basketText.order_title) + '</strong>'
+            + '<span class="text-muted">' + escapeHtml(BP.fill(basketText.order_levels, { me: order.me, te: order.te })) + '</span>'
+            + '<label>' + escapeHtml(basketText.copies) + ' <input type="number" class="form-control form-control-sm" name="quantity" value="1" min="1" max="1000" required></label>'
+            + '<label>' + escapeHtml(basketText.runs_each) + ' <input type="number" class="form-control form-control-sm" name="runs" value="1" min="1"' + (order.max ? ' max="' + order.max + '"' : '') + ' required></label>'
+            + (order.max ? '<span class="text-muted">' + escapeHtml(BP.fill(basketText.most_runs, { max: order.max })) + '</span>' : '')
+            + (library.programme ? '<span class="library-estimate">' + estimate(order, 1, 1) + '</span>' : '')
+            + '<button type="submit" class="btn btn-sm btn-bp-secondary"><i class="fas fa-copy"></i> ' + escapeHtml(basketText.order) + '</button></form>';
+    }
+
+    // Only a preview. The basket shows the price the server worked out.
+    function estimate(order, copies, runs) {
+        if (order.percent === null) return priceOf(null);
+        const step = Math.max(1, library.programme.step);
+        return priceOf(Math.round(copies * (order.per_copy + runs * order.per_run) * order.percent / 100 / step) * step);
+    }
+
+    $('#libraryTable tbody').on('input', '.library-order input', function() {
+        const form = $(this).closest('form');
+        const type = library.types.find(type => type.id === form.data('type'));
+        form.find('.library-estimate').html(estimate(type.order, Number(form.find('[name=quantity]').val()), Number(form.find('[name=runs]').val())));
+    });
+
+    $('#libraryTable tbody').on('submit', '.library-add', function(event) {
+        event.preventDefault();
+        const form = $(this);
+        const asked = { type_id: form.data('type'), quantity: Number(form.find('[name=quantity]').val()) };
+        if (form.data('kind') === 'take') {
+            Object.assign(asked, { me: form.data('me'), te: form.data('te'), runs: form.data('runs') });
+        } else {
+            asked.runs = Number(form.find('[name=runs]').val());
+        }
+        changeBasket('POST', '/' + form.data('kind'), asked, basketText.added, form.find('button'));
+    });
+
+    $('#libraryTable tbody').on('click', 'tr', function(event) {
+        if ($(event.target).closest('.library-detail').length) return;
         const row = table.row(this);
         if (!row.data()) return;
 
@@ -280,14 +385,21 @@ $(document).ready(function() {
     // One table row out of the variants that belong where the page is.
     function toRow(type, variants) {
         const copies = variants.filter(variant => !variant.original);
-        const sum = (list, field) => list.reduce((total, variant) => total + variant[field], 0);
-        const range = field => [Math.min(...variants.map(v => v[field])), Math.max(...variants.map(v => v[field]))];
+        const sum = (list, field) => list.reduce((total, variant) => total + (variant[field] || 0), 0);
+        // Nothing on the shelves, only an original to copy: its levels then.
+        const levels = field => variants.length ? variants.map(v => v[field]) : [type.order[field]];
+        const range = field => [Math.min(...levels(field)), Math.max(...levels(field))];
 
         return {
             id: type.id,
             name: type.name,
             jobs: type.jobs,
             variants: variants,
+            order: type.order,
+            low: type.low,
+            mine: sum(copies, 'mine'),
+            baskets: sum(copies, 'baskets'),
+            pending: sum(copies, 'pending'),
             shelves: [...new Set(variants.map(variant => shelfName(variant.shelf)))],
             me: range('me'),
             te: range('te'),
@@ -315,7 +427,7 @@ $(document).ready(function() {
                 if (branch === UNPLACED ? type.branch !== UNPLACED : !lineage(type.branch).includes(branch)) return;
             }
 
-            if (variants.length) rows.push(toRow(type, variants));
+            if (variants.length || (type.order && !type.variants.length && !(mode === 'shelves' && shelf !== null && !words.length))) rows.push(toRow(type, variants));
         });
 
         return rows;
@@ -323,9 +435,10 @@ $(document).ready(function() {
 
     function tiles() {
         const found = new Map();
-        const count = function(key, name, free) {
-            const tile = found.get(key) || { key: key, name: name, types: 0, free: 0 };
+        const count = function(key, name, free, low) {
+            const tile = found.get(key) || { key: key, name: name, types: 0, free: 0, low: false };
             tile.types++;
+            tile.low = tile.low || low;
             tile.free += free;
             found.set(key, tile);
         };
@@ -335,18 +448,18 @@ $(document).ready(function() {
             if (mode === 'shelves') {
                 if (shelf !== null) return;
                 new Set(type.variants.map(shelfOf)).forEach(position =>
-                    count(position, shelfName(position), freeCopies(type.variants.filter(v => shelfOf(v) === position))));
+                    count(position, shelfName(position), freeCopies(type.variants.filter(v => shelfOf(v) === position)), type.low));
                 return;
             }
 
             const path = lineage(type.branch);
             if (branch === null) {
                 const top = path.length ? path[0] : UNPLACED;
-                count(top, top === UNPLACED ? text.other : library.branches[top].name, freeCopies(type.variants));
+                count(top, top === UNPLACED ? text.other : library.branches[top].name, freeCopies(type.variants), type.low);
             } else {
                 const at = path.indexOf(branch);
                 if (at !== -1 && at < path.length - 1) {
-                    count(path[at + 1], library.branches[path[at + 1]].name, freeCopies(type.variants));
+                    count(path[at + 1], library.branches[path[at + 1]].name, freeCopies(type.variants), type.low);
                 }
             }
         });
@@ -379,7 +492,7 @@ $(document).ready(function() {
             : '<button type="button" data-key="' + step.key + '">' + escapeHtml(step.name) + '</button>').join('<i class="fas fa-angle-right"></i>'));
 
         $('#libraryTiles').toggle(!term).html(term ? '' : tiles().map(tile =>
-            '<button type="button" class="library-tile" data-key="' + tile.key + '">'
+            '<button type="button" class="library-tile' + (tile.low ? ' library-tile-low' : '') + '" data-key="' + tile.key + '"' + (tile.low ? ' title="' + escapeHtml(basketText.low) + '"' : '') + '>'
             + '<strong>' + escapeHtml(tile.name) + '</strong>'
             + '<span>' + escapeHtml(sayCount('types', tile.types)) + '</span>'
             + '<span>' + escapeHtml(tile.free ? say('available', { count: tile.free }) : text.none_free) + '</span>'
@@ -422,13 +535,125 @@ $(document).ready(function() {
         load($(this).val());
     });
 
+    let corporation = null;
+    let basket = { lines: [] };
+
+    function changeBasket(method, path, data, done, button) {
+        const asked = corporation;
+        if (button) button.prop('disabled', true);
+        return BP.send(method, basketUrl.replace('__CORP__', asked) + path, data)
+            .done(function(response) {
+                if (asked !== corporation) return;
+                if (done) BP.toast('success', done);
+                if (path === '/send') return;
+                showBasket(response);
+                refresh();
+            })
+            .fail(xhr => BP.toast('danger', BP.reason(xhr, basketText.failed)))
+            .always(() => button && button.prop('disabled', false));
+    }
+
+    function showBasket(response) {
+        basket = response;
+        $('#basketEmpty').toggle(!basket.lines.length);
+        $('#basketFull').toggle(basket.lines.length > 0);
+
+        $('#basketLines').html(basket.lines.map(function(line) {
+            const short = line.held !== null && line.held < line.quantity;
+            return '<li data-line="' + line.id + '"' + (short ? ' class="basket-short"' : '') + '>'
+                + '<div class="basket-name">' + escapeHtml(line.name) + '</div>'
+                + '<div class="text-muted">ME ' + line.me + ', TE ' + line.te + ', ' + escapeHtml(sayCount('runs', line.runs)) + (line.source === 'order' ? ' <span class="stock-badge stock-copying">' + escapeHtml(basketText.to_copy) + '</span>' : '') + '</div>'
+                + (short ? '<div class="basket-warning"><i class="fas fa-exclamation-triangle"></i> ' + escapeHtml(BP.fill(line.could_hold >= line.quantity ? basketText.ran_out : basketText.gone, { count: line.could_hold })) + '</div>' : '')
+                + '<div class="basket-amount"><input type="number" class="form-control form-control-sm" min="1" max="1000" value="' + line.quantity + '" aria-label="' + escapeHtml(basketText.copies) + '">'
+                + '<span>' + priceOf(line.price) + '</span>'
+                + '<button type="button" class="btn btn-sm btn-link basket-remove" title="' + escapeHtml(basketText.remove) + '" aria-label="' + escapeHtml(basketText.remove) + '"><i class="fas fa-times"></i></button></div>'
+                + '</li>';
+        }).join(''));
+
+        const chosen = $('#basketDestination').val();
+        $('#basketDestinationGroup').toggle(basket.destinations.length > 0);
+        $('#basketDestination').html('<option value="">' + escapeHtml(basketText.pick_up) + '</option>' + basket.destinations.map(place =>
+            '<option value="' + place.id + '">' + escapeHtml(place.name) + ' (' + escapeHtml(BP.isk(place.fee)) + ')</option>').join(''));
+        if (basket.destinations.some(place => String(place.id) === chosen)) $('#basketDestination').val(chosen);
+        total();
+        tick();
+    }
+
+    function total() {
+        const place = basket.destinations.find(place => String(place.id) === $('#basketDestination').val());
+        $('#basketTotal').html(basket.total === null ? escapeHtml(basketText.on_request) : escapeHtml(BP.isk(basket.total + (place ? place.fee : 0))));
+    }
+
+    let expired = false;
+    function tick() {
+        if (!basket.expires) {
+            $('#basketTime').text('');
+            return;
+        }
+        const seconds = Math.floor(basket.expires - Date.now() / 1000);
+        if (seconds > 0) {
+            expired = false;
+            $('#basketTime').text(BP.fill(basketText.held_for, { time: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') })).toggleClass('basket-hurry', seconds < 300);
+        } else if (!expired) {
+            expired = true;
+            loadBasket();
+            refresh();
+        }
+    }
+    setInterval(tick, 1000);
+
+    function loadBasket() {
+        const asked = corporation;
+        return BP.send('GET', basketUrl.replace('__CORP__', asked)).done(response => { if (asked === corporation) showBasket(response); });
+    }
+
+    $('#basketDestination').on('change', total);
+    $('#basketLines').on('change', 'input', function() {
+        const amount = Math.max(1, Number($(this).val()) || 1);
+        changeBasket('PUT', '/lines/' + $(this).closest('li').data('line'), { quantity: amount });
+    });
+    $('#basketLines').on('click', '.basket-remove', function() {
+        changeBasket('PUT', '/lines/' + $(this).closest('li').data('line'), { quantity: 0 });
+    });
+    $('#basketClear').on('click', () => changeBasket('DELETE', ''));
+    $('#basketSend').on('click', function() {
+        changeBasket('POST', '/send', { destination_id: Number($('#basketDestination').val()) || null, notes: $('#basketNotes').val().trim() || null }, basketText.sent, $(this))
+            .done(function() {
+                $('#basketNotes').val('');
+                loadBasket();
+                refresh();
+            })
+            .fail(() => loadBasket());
+    });
+
+    // Load the stock again and leave the page where it is, open rows included.
+    function refresh() {
+        const asked = corporation;
+        $.ajax({ url: dataUrl.replace('__CORP__', asked), method: 'GET' }).done(function(response) {
+            if (asked !== corporation || !library) return;
+            const open = new Set(table.rows('.library-open').data().toArray().map(row => row.id));
+            const page = table.page();
+            library = response;
+            show();
+            table.page(Math.min(page, Math.max(0, table.page.info().pages - 1))).draw('page');
+            table.rows().every(function() {
+                if (!open.has(this.data().id)) return;
+                this.child(variantRows(this.data()), 'library-detail').show();
+                $(this.node()).addClass('library-open').find('.library-expand').attr('aria-expanded', true);
+            });
+        });
+    }
+
     function load(corporationId) {
         const request = ++latestRequest;
+        corporation = corporationId;
+        expired = false;
+        if (canRequest) loadBasket();
         library = null;
         shelf = null;
         branch = null;
         $('#libraryTiles, #libraryTrail').empty();
-        $('#libraryTableHolder, #libraryDivisionsHint').hide();
+        $('#libraryTableHolder, #libraryDivisionsHint, #libraryClosed').hide();
         message('fa-spinner fa-spin', '{{ trans('blueprint-manager::common.loading') }}');
 
         $.ajax({ url: dataUrl.replace('__CORP__', corporationId), method: 'GET' })
@@ -438,6 +663,7 @@ $(document).ready(function() {
                 // Without a single shelf the tree is the only useful way in.
                 mode = library.shelves.length ? (recall('library-mode') === 'tree' ? 'tree' : 'shelves') : 'tree';
                 $('#libraryDivisionsHint').toggle(!library.divisions_picked);
+                $('#libraryClosed').toggle(!!library.programme && !library.programme.open);
                 show();
             })
             .fail(function(xhr) {

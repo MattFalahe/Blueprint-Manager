@@ -141,8 +141,17 @@ return [
     'notify_on_approved' => 'Notify on Approved',
     'notify_on_rejected' => 'Notify on Rejected',
     'notify_on_fulfilled' => 'Notify on Fulfilled',
+    'notify_more' => 'Also',
+    'notify_on_ready' => 'Copies ready to contract',
+    'notify_on_contract_flagged' => 'Contract needs a look',
+    'notify_on_stock_low' => 'Stock running low',
+    'notify_on_stock_summary' => 'Daily list of low stock',
+    'notify_help_ready' => 'Discord role to mention when ordered copies are finished and can be contracted',
+    'notify_help_contract_flagged' => 'Discord role to mention when a contract doesn\'t match its request, or came to nothing',
+    'notify_help_stock_low' => 'Discord role to mention when a blueprint drops below its minimum',
+    'notify_help_stock_summary' => 'Discord role to mention with the daily list of what is below its minimum',
     'all_corporations_webhook' => 'All Corporations',
-    'webhook_description' => 'Configure Discord webhooks to receive notifications when blueprint requests are created, approved, rejected, or fulfilled.',
+    'webhook_description' => 'Configure Discord webhooks to receive notifications about blueprint requests, their contracts and low stock.',
     'no_webhooks' => 'No webhook configurations found',
 
     // Library page
@@ -181,6 +190,9 @@ return [
         'empty' => 'Nothing on the shelves yet.',
         'empty_search' => 'No blueprint here has that name.',
         'failed' => 'The library could not be loaded.',
+        'mine' => ':count in your basket',
+        'baskets' => ':count in a basket',
+        'pending' => ':count in a pending request',
     ],
 
     // Library Sharing (visibility)

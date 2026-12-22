@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'nothing' => 'There is no library here that you run or watch.',
+    'tab_stock' => 'Stock',
+    'tab_missing' => 'Missing originals',
+    'filter_all' => 'All blueprints',
+    'filter_short' => 'Below the minimum',
+    'filter_watched' => 'With a minimum',
+    'filter_none' => 'Original, but no free copies',
+    'export' => 'Export CSV',
+    'no_programme' => 'This corporation has no programme, so there are no price classes or minimums yet.',
+    'class' => 'Class',
+    'originals' => 'Originals',
+    'free' => 'Free copies',
+    'held' => 'Set aside',
+    'runs' => 'Free runs',
+    'copying' => 'Being copied',
+    'minimum' => 'Minimum',
+    'missing_help' => 'Tech I blueprints you don\'t own an original of, in the branches picked under Programmes. If another corporation whose library you can see has one, it is named.',
+    'branch' => 'Branch',
+    'held_by' => 'Owned by',
+    'js' => [
+        'none' => 'Nothing here.',
+        'none_missing' => 'You own an original of everything on the list.',
+        'ok' => 'OK',
+        'low' => 'Low',
+        'out' => 'Out',
+        'minimum_help' => 'Its own minimum. Empty uses the class\'s, 0 stops watching it.',
+        'saved' => 'Saved.',
+        'failed' => 'That didn\'t work. The SeAT log has the reason.',
+        'columns' => [
+            'name' => 'Blueprint', 'class' => 'Class', 'originals' => 'Originals', 'me' => 'ME', 'te' => 'TE', 'free' => 'Free copies', 'held' => 'Set aside',
+            'runs' => 'Free runs', 'copying' => 'Being copied', 'minimum' => 'Minimum', 'status' => 'Status', 'path' => 'Branch', 'held_by' => 'Owned by',
+        ],
+    ],
+];
