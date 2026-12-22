@@ -22,6 +22,8 @@ class SendStockSummary implements ShouldQueue
     // A second try could post the same list twice.
     public int $tries = 1;
 
+    public int $backoff = 60;
+
     public function handle(StockService $stock, DiscordNotificationService $discord): void
     {
         foreach (Programme::where('enabled', true)->get() as $programme) {
