@@ -546,7 +546,7 @@ return [
         ],
         'price_title' => 'How a price is worked out',
         'price' => [
-            'Copies × (ISK per copy + runs × ISK per run) × the ME percentage × the TE percentage, rounded to the step you set.',
+            'One copy costs (ISK per copy + runs × ISK per run) × the ME percentage × the TE percentage, rounded to the step you set. That times the number of copies is the price.',
             'A price set for a single blueprint goes first, then the class on the closest branch, then the default class.',
             'ME 10 and TE 20 are 100%. Lower levels follow a straight line down to 50%, and you can change the end of the line or any level on it.',
             'A sent request keeps its price when you change yours.',

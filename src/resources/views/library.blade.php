@@ -330,7 +330,8 @@ $(document).ready(function() {
     function estimate(order, copies, runs) {
         if (order.percent === null) return priceOf(null);
         const step = Math.max(1, library.programme.step);
-        return priceOf(Math.round(copies * (order.per_copy + runs * order.per_run) * order.percent / 100 / step) * step);
+        const one = (order.per_copy + runs * order.per_run) * order.percent / 100;
+        return priceOf(one > 0 ? copies * Math.max(1, Math.round(one / step)) * step : 0);
     }
 
     $('#libraryTable tbody').on('input', '.library-order input', function() {

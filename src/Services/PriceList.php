@@ -142,13 +142,19 @@ final class PriceList
             return null;
         }
 
-        $full = $copies * ($rates['per_copy'] + $runs * $rates['per_run']);
+        $full = $rates['per_copy'] + $runs * $rates['per_run'];
 
-        return $this->round($full * $this->percent('me', $me) / 100 * $this->percent('te', $te) / 100);
+        // One copy is rounded, not the sum, so two copies cost twice what one shows.
+        return $copies * $this->round($full * $this->percent('me', $me) / 100 * $this->percent('te', $te) / 100);
     }
 
     private function round(float $price): float
     {
-        return $this->step > 1 ? round($price / $this->step) * $this->step : round($price, 2);
+        if ($this->step <= 1 || $price <= 0) {
+            return round($price, 2);
+        }
+
+        // Something with a price never rounds down to free.
+        return max(1, round($price / $this->step)) * $this->step;
     }
 }
