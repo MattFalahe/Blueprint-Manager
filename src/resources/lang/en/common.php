@@ -146,6 +146,8 @@ return [
     'notify_on_contract_flagged' => 'Contract needs a look',
     'notify_on_stock_low' => 'Stock running low',
     'notify_on_stock_summary' => 'Daily list of low stock',
+    'notify_on_plugin_health' => 'Plugin health',
+    'notify_help_plugin_health' => 'Discord role to mention when something in Blueprint Manager looks set up but won\'t work, like a deleted webhook',
     'notify_help_ready' => 'Discord role to mention when ordered copies are finished and can be contracted',
     'notify_help_contract_flagged' => 'Discord role to mention when a contract doesn\'t match its request, or came to nothing',
     'notify_help_stock_low' => 'Discord role to mention when a blueprint drops below its minimum',

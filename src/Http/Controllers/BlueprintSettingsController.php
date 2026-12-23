@@ -383,6 +383,7 @@ class BlueprintSettingsController extends Controller
                 'notify_contract_flagged' => 'required|boolean',
                 'notify_stock_low' => 'required|boolean',
                 'notify_stock_summary' => 'required|boolean',
+                'notify_plugin_health' => 'required|boolean',
                 'ping_role_created' => 'nullable|string|max:50',
                 'ping_role_approved' => 'nullable|string|max:50',
                 'ping_role_rejected' => 'nullable|string|max:50',
@@ -391,6 +392,7 @@ class BlueprintSettingsController extends Controller
                 'ping_role_contract_flagged' => 'nullable|string|max:50',
                 'ping_role_stock_low' => 'nullable|string|max:50',
                 'ping_role_stock_summary' => 'nullable|string|max:50',
+                'ping_role_plugin_health' => 'nullable|string|max:50',
                 'enabled' => 'required|boolean',
             ]);
     
@@ -443,6 +445,7 @@ class BlueprintSettingsController extends Controller
                 'notify_contract_flagged' => 'required|boolean',
                 'notify_stock_low' => 'required|boolean',
                 'notify_stock_summary' => 'required|boolean',
+                'notify_plugin_health' => 'required|boolean',
                 'ping_role_created' => 'nullable|string|max:50',
                 'ping_role_approved' => 'nullable|string|max:50',
                 'ping_role_rejected' => 'nullable|string|max:50',
@@ -451,6 +454,7 @@ class BlueprintSettingsController extends Controller
                 'ping_role_contract_flagged' => 'nullable|string|max:50',
                 'ping_role_stock_low' => 'nullable|string|max:50',
                 'ping_role_stock_summary' => 'nullable|string|max:50',
+                'ping_role_plugin_health' => 'nullable|string|max:50',
                 'enabled' => 'required|boolean',
             ]);
     

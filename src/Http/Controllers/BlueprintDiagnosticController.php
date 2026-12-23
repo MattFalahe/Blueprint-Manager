@@ -12,6 +12,7 @@ use BlueprintManager\Models\Programme;
 use BlueprintManager\Models\WebhookConfig;
 use BlueprintManager\Services\ContractTracker;
 use BlueprintManager\Services\OrderService;
+use BlueprintManager\Services\PluginHealth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -407,6 +408,7 @@ class BlueprintDiagnosticController extends Controller
             if ($w->notify_contract_flagged) $cats[] = 'contract needs a look';
             if ($w->notify_stock_low) $cats[] = 'stock low';
             if ($w->notify_stock_summary) $cats[] = 'daily stock list';
+            if ($w->notify_plugin_health) $cats[] = 'plugin health';
 
             return [
                 'id'            => (int) $w->id,
@@ -449,6 +451,12 @@ class BlueprintDiagnosticController extends Controller
             $this->check('Holds left over from old baskets', $stale === 0 ? 'ok' : 'warn', (string) $stale, $stale ? 'They no longer count, and the next check removes them.' : null),
             $this->check('Holds of requests that are over', $over === 0 ? 'ok' : 'warn', (string) $over, $over ? 'These copies are kept back for nobody.' : null),
         ]];
+
+        // Without asking Discord, which would hold up the page.
+        $sections['Plugin health'] = array_map(
+            fn ($finding) => $this->check($finding['title'], 'warn', 'Needs a look', $finding['detail'] . ' Where: ' . $finding['action']),
+            app(PluginHealth::class)->findings(false)
+        ) ?: [$this->check('Set up but not working', 'ok', 'Nothing found', 'Deleted webhooks are only found by the daily report.')];
 
         if ($programmes->isEmpty()) {
             $sections['Everywhere'][] = $this->check('Programmes', 'ok', 'None yet', 'Requests work without one, with the price on request.');

@@ -143,7 +143,7 @@ return [
 
     'notifications_features' => 'Notifications',
     'feat_notif_1' => '<strong>Rich Embeds:</strong> Color-coded Discord/Slack messages',
-    'feat_notif_2' => '<strong>Per-Event Configuration:</strong> Eight events, each with its own switch and role, from a new request to stock running low',
+    'feat_notif_2' => '<strong>Per-Event Configuration:</strong> Nine events, each with its own switch and role, from a new request to stock running low',
     'feat_notif_3' => '<strong>Corporation Filtering:</strong> Send notifications only for specific corporations',
     'feat_notif_4' => '<strong>Test Function:</strong> Verify webhook configuration before going live',
     'feat_notif_5' => '<strong>Clean Formatting:</strong> Minimal emojis, easy to scan',
@@ -530,7 +530,8 @@ return [
             '<strong>Created, approved, rejected, fulfilled:</strong> one message per request, listing its blueprints.',
             '<strong>Copies ready to contract</strong> and <strong>Contract needs a look:</strong> for whoever makes the contracts.',
             '<strong>Stock running low</strong> and <strong>Daily list of low stock:</strong> for whoever makes the copies.',
-            'The last four are new in 3.0 and off until you tick them on a webhook in Settings.',
+            '<strong>Plugin health:</strong> for whoever looks after SeAT. It says what looks set up but won\'t work: a deleted webhook, a container name that matches nothing, a contract character without a token, or notifications that can never go off. It comes when the list changes, weekly while something is open, and once when all is fixed.',
+            'The last five are new in 3.0 and off until you tick them on a webhook in Settings.',
         ],
     ],
 

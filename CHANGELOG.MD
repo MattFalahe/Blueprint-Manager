@@ -7,7 +7,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ## Version 3.0.0 (*in preparation*): From Shelf to Contract
 
-**Backwards compatible.** 15 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
+**Backwards compatible.** 16 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
 
 **Check your hangar divisions when you upgrade.** The divisions ticked in Settings used to matter only to Detect Containers. The library now shows every copy in them, to everyone who can see that library. If you never saved them, nothing new shows until you do. If you did, look over the ticked list.
 
@@ -46,7 +46,8 @@ Each version entry lists key changes for easier reference and upgrade planning.
 ### 📈 Statistics, notifications and Diagnostics
 
 - **Copies delivered, ISK quoted and delivered, how long people wait, and the most requested price classes.**
-- **Four new notifications:** copies ready to contract, contract needs a look, stock running low, and the daily list. All are off until you tick them.
+- **Five new notifications:** copies ready to contract, contract needs a look, stock running low, the daily list, and Plugin health. All are off until you tick them.
+- **Plugin health** tells you what looks set up but won't work: a deleted webhook, a container name that matches nothing, a contract character without a token, or notifications that can never go off. It's sent when the list changes, weekly while something is open, and once when everything is fixed.
 - **One message per request**, however many blueprints are in it.
 - **A Programmes tab in Diagnostics** shows what a programme is missing, how fresh its contracts and jobs are, and keys that were typed wrong.
 

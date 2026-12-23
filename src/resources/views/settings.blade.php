@@ -586,7 +586,7 @@
                         </div>
 
                         {{-- Off until someone wants them --}}
-                        @foreach(['ready', 'contract_flagged', 'stock_low', 'stock_summary'] as $event)
+                        @foreach(['ready', 'contract_flagged', 'stock_low', 'stock_summary', 'plugin_health'] as $event)
                         <div class="border rounded p-3 mb-2">
                             <div class="custom-control custom-checkbox mb-2">
                                 <input type="checkbox" class="custom-control-input" id="webhook_notify_{{ $event }}" name="notify_{{ $event }}">
@@ -670,7 +670,7 @@
 
 @push('javascript')
 @php
-    $eventNames = collect(['ready', 'contract_flagged', 'stock_low', 'stock_summary'])
+    $eventNames = collect(['ready', 'contract_flagged', 'stock_low', 'stock_summary', 'plugin_health'])
         ->mapWithKeys(fn ($event) => [$event => trans('blueprint-manager::common.notify_on_' . $event)]);
 @endphp
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
@@ -706,7 +706,7 @@ $(document).ready(function() {
     // ============================================================
     // Discord role picker (webhook role-ping fields)
     // ============================================================
-    const NEW_EVENTS = ['ready', 'contract_flagged', 'stock_low', 'stock_summary'];
+    const NEW_EVENTS = ['ready', 'contract_flagged', 'stock_low', 'stock_summary', 'plugin_health'];
     const eventNames = @json($eventNames);
     const ROLE_PING_SELECTORS = [
         '#webhook_ping_role_created',

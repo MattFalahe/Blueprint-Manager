@@ -115,6 +115,26 @@ class DiscordNotificationService
         }
     }
 
+    /**
+     * @return bool Whether the webhook took it
+     */
+    public function notifyHealth(WebhookConfig $webhook, array $findings): bool
+    {
+        $count = count($findings);
+
+        return $this->post([$webhook], 'plugin_health', [
+            'title' => $count === 0 ? '✅ Blueprint Manager: nothing left to look at' : '🩺 Blueprint Manager: ' . $count . ($count === 1 ? ' thing' : ' things') . ' to look at',
+            'description' => $count === 0 ? 'Everything reported before is fixed.' : 'This looks set up, but won\'t work.',
+            'color' => $count === 0 ? 5763719 : 16098851,
+            'timestamp' => now()->toIso8601String(),
+            'fields' => array_map(fn ($finding) => $this->field(
+                $this->truncate($finding['title'], 250),
+                $finding['detail'] . "\n**Where:** " . $finding['action']
+            ), array_slice($findings, 0, 10)),
+            'footer' => ['text' => 'Plugin health' . ($count > 10 ? ', ' . ($count - 10) . ' more not shown' : '')],
+        ]) === 1;
+    }
+
     private function field(string $name, string $value, bool $inline = false): array
     {
         return ['name' => $name, 'value' => $this->truncate($value, 1024), 'inline' => $inline];
@@ -189,8 +209,13 @@ class DiscordNotificationService
         }
     }
 
-    protected function post($webhooks, string $action, array $embed): void
+    /**
+     * @return int How many webhooks took it
+     */
+    protected function post($webhooks, string $action, array $embed): int
     {
+        $taken = 0;
+
         foreach ($webhooks as $webhook) {
             try {
                 // Override the bot username so the message shows the plugin
@@ -208,7 +233,9 @@ class DiscordNotificationService
                 
                 $response = Http::timeout(10)->post($webhook->webhook_url, $payload);
 
-                if (!$response->successful()) {
+                if ($response->successful()) {
+                    $taken++;
+                } else {
                     Log::warning('Discord webhook failed', [
                         'webhook_id' => $webhook->id,
                         'status' => $response->status(),
@@ -222,6 +249,8 @@ class DiscordNotificationService
                 ]);
             }
         }
+
+        return $taken;
     }
 
     /**

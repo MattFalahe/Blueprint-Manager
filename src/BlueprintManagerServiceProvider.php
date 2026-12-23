@@ -2,6 +2,7 @@
 
 namespace BlueprintManager;
 
+use BlueprintManager\Console\Commands\PluginHealthCommand;
 use BlueprintManager\Console\Commands\StockSummaryCommand;
 use BlueprintManager\Console\Commands\SyncCommand;
 use BlueprintManager\Database\Seeders\ScheduleSeeder;
@@ -30,7 +31,7 @@ class BlueprintManagerServiceProvider extends AbstractSeatPlugin
         $this->registerDatabaseSeeders(ScheduleSeeder::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncCommand::class, StockSummaryCommand::class]);
+            $this->commands([SyncCommand::class, StockSummaryCommand::class, PluginHealthCommand::class]);
         }
 
         // Optional Manager Core integration (capabilities for cross-plugin

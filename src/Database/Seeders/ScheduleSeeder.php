@@ -14,6 +14,7 @@ class ScheduleSeeder extends AbstractScheduleSeeder
         return [
             $this->entry('blueprint-manager:sync', '7,22,37,52 * * * *'),
             $this->entry('blueprint-manager:stock-summary', '23 17 * * *'),
+            $this->entry('blueprint-manager:plugin-health', '33 5 * * *'),
         ];
     }
 

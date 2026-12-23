@@ -39,6 +39,8 @@ class WebhookConfig extends Model
         'ping_role_contract_flagged',
         'ping_role_stock_low',
         'ping_role_stock_summary',
+        'notify_plugin_health',
+        'ping_role_plugin_health',
         'enabled',
     ];
 
@@ -56,6 +58,8 @@ class WebhookConfig extends Model
         'notify_contract_flagged' => 'boolean',
         'notify_stock_low' => 'boolean',
         'notify_stock_summary' => 'boolean',
+        'notify_plugin_health' => 'boolean',
+        'health_sent_at' => 'datetime',
         'enabled' => 'boolean',
     ];
 
