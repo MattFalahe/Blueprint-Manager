@@ -3397,3 +3397,175 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
         padding: 0.25rem 0.5rem;
     }
 }
+
+/* ============================================
+   Help: features and plugins that need another plugin. A missing one pulses
+   a few times as it comes into view and then stays marked.
+   ============================================ */
+.blueprint-manager-wrapper .help-card h4.eco-heading {
+    margin-top: 30px;
+}
+
+.blueprint-manager-wrapper .feature-item.eco-box {
+    position: relative;
+    overflow: hidden;
+}
+
+.blueprint-manager-wrapper .feature-item.eco-hub {
+    grid-column: 1 / -1;
+}
+
+.blueprint-manager-wrapper .feature-item.eco-on {
+    border-color: rgba(28, 200, 138, 0.55);
+}
+
+.blueprint-manager-wrapper .feature-item.eco-red {
+    border: 2px solid #dc3545;
+    background: rgba(220, 53, 69, 0.12);
+}
+
+.blueprint-manager-wrapper .feature-item.eco-yellow {
+    border: 2px solid #ffc107;
+    background: rgba(255, 193, 7, 0.1);
+}
+
+.blueprint-manager-wrapper .feature-item.eco-red > i { color: #f87171; }
+.blueprint-manager-wrapper .feature-item.eco-yellow > i { color: #fbbf24; }
+
+/* The tint darkens the box enough that the usual grey falls below
+   readable contrast, on yellow most of all. */
+.blueprint-manager-wrapper .feature-item.eco-red h5,
+.blueprint-manager-wrapper .feature-item.eco-yellow h5 {
+    color: #f9fafb !important;
+}
+
+.blueprint-manager-wrapper .feature-item.eco-red p,
+
+.blueprint-manager-wrapper .feature-item.eco-yellow p {
+    color: #f3f4f6 !important;
+}
+
+.blueprint-manager-wrapper .eco-banner {
+    display: block;
+    margin: -15px -15px 12px;
+    padding: 5px 15px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.blueprint-manager-wrapper .eco-red .eco-banner {
+    background: #dc3545;
+    color: #ffffff !important;
+}
+
+.blueprint-manager-wrapper .eco-yellow .eco-banner {
+    background: #ffc107;
+    color: #1f2937 !important;
+}
+
+.blueprint-manager-wrapper .feature-item p.eco-note {
+    color: #f3f4f6 !important;
+    font-weight: 600;
+    margin-top: 10px;
+}
+
+/* Two classes, so it wins over Bootstrap's .badge, which keeps a tag on
+   one line and lets the box cut it off. */
+.blueprint-manager-wrapper .feature-item .eco-tag {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 10px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.4;
+}
+
+.blueprint-manager-wrapper .eco-group {
+    margin-top: 10px;
+}
+
+.blueprint-manager-wrapper .help-card p.eco-group-line {
+    color: #9ca3af !important;
+    margin-top: -4px;
+}
+
+.blueprint-manager-wrapper .eco-divider {
+    border: 0;
+    border-top: 2px dashed rgba(139, 156, 247, 0.35);
+    margin: 28px 0 18px;
+}
+
+.blueprint-manager-wrapper .eco-plugin {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(102, 126, 234, 0.25);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 12px;
+}
+
+.blueprint-manager-wrapper .eco-plugin-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.blueprint-manager-wrapper .eco-plugin-head > i {
+    color: #667eea;
+    width: 20px;
+    text-align: center;
+}
+
+.blueprint-manager-wrapper .eco-plugin-head strong {
+    font-size: 1.05rem;
+}
+
+.blueprint-manager-wrapper .eco-badges {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.blueprint-manager-wrapper .eco-badges .badge {
+    font-size: 0.8rem;
+}
+
+.blueprint-manager-wrapper .eco-plugin p {
+    margin-bottom: 6px;
+}
+
+.blueprint-manager-wrapper .eco-link {
+    color: #8b9cf7 !important;
+    font-size: 0.9rem;
+}
+
+.blueprint-manager-wrapper .eco-red.eco-pulsing,
+.blueprint-manager-wrapper .badge-danger.eco-pulsing {
+    animation: eco-pulse-red 1.6s ease-out 3;
+}
+
+.blueprint-manager-wrapper .eco-yellow.eco-pulsing {
+    animation: eco-pulse-yellow 1.6s ease-out 3;
+}
+
+@keyframes eco-pulse-red {
+    0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.75); }
+    70% { box-shadow: 0 0 0 12px rgba(220, 53, 69, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+}
+
+@keyframes eco-pulse-yellow {
+    0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.75); }
+    70% { box-shadow: 0 0 0 12px rgba(255, 193, 7, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blueprint-manager-wrapper .eco-pulsing {
+        animation: none !important;
+    }
+}

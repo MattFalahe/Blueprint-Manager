@@ -49,6 +49,9 @@
                         <a href="#" class="nav-link" data-section="features"><i class="fas fa-star"></i> {{ trans('blueprint-manager::help.features') }}</a>
                     </li>
                     <li class="nav-item">
+                        <a href="#" class="nav-link" data-section="plugins"><i class="fas fa-puzzle-piece"></i> Plugins &amp; Ecosystem</a>
+                    </li>
+                    <li class="nav-item">
                         <a href="#" class="nav-link" data-section="library"><i class="fas fa-book"></i> {{ trans('blueprint-manager::help.library') }}</a>
                     </li>
                     <li class="nav-item">
@@ -181,24 +184,17 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p class="lead">{{ trans('blueprint-manager::help.welcome_desc') }}</p>
             </div>
 
-            {{-- What's New in v2.0.0 — major release highlight (Overview card #4). --}}
+            {{-- What's New in v3: a major or minor release writes a new one, a patch never does. --}}
             <div class="help-card whats-new-card">
-                <h3><i class="fas fa-gift"></i> What's new in v2.0.0: The Ecosystem Era</h3>
-                <p>Blueprint Manager joins the wider plugin suite. It still runs perfectly on its own, but when <strong>Manager Core</strong> is installed it now plugs into the shared ecosystem so other plugins can build on its data.</p>
+                <h3><i class="fas fa-gift"></i> What's New in v3: From Shelf to Contract</h3>
+                <p>Blueprint Manager 3.0 takes a blueprint copy from the shelf to the member who asked for it.</p>
                 <ul class="whats-new-list">
-                    <li><i class="fas fa-check-circle"></i> <strong>Manager Core integration.</strong> Publishes the request lifecycle (created / approved / rejected / fulfilled) to the EventBus and exposes per-member and per-corp request stats through the PluginBridge. Optional and guarded, so nothing changes when Manager Core is absent.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>HR Manager engagement.</strong> With HR Manager installed, a member's blueprint requests (volume, fulfilled vs rejected, favourite types) surface on their HR profile and a corp-wide engagement card, turning the request ledger into a retention signal.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Design-system refresh.</strong> The whole plugin now wears the shared suite chrome (cards, badges, tables, buttons) so it looks at home next to the other managers.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Main-character attribution.</strong> Requests and management actions attribute to your SeAT main character, so "requested / approved / fulfilled by" always shows the recognised identity rather than a recently-linked alt.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Security &amp; correctness hardening.</strong> Closed an authorization-scope gap for accounts with no linked characters, gated the detection-settings routes, escaped user-supplied text in the request/library/statistics views, and corrected the research activity-ID labels.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Diagnostic dashboard.</strong> A new admin-only diagnostics page (<code>/blueprint-manager/diagnostic</code>) with health checks, system validation, data-integrity checks, a webhook tester and a per-request trace.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Version status + docs.</strong> The Version Status card now tells you when an update is available, and the help and README follow the same standards as the rest of the suite.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>The library shows what you can have.</strong> Browse your own shelves or EVE's blueprint tree, and see which copies are free right now.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>Ask for everything at once.</strong> Put copies in a basket and send it as one request. They're held for you while you choose.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>Know the price first.</strong> A corporation can run a programme with its own prices, managers and delivery places. Without one, the price is on request.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>Requests keep themselves up to date.</strong> Copy jobs and contracts are matched to the request, and it's marked delivered when the contract is accepted.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>See what's running out.</strong> The Stock page shows what's free, set aside and being made, and can warn you when a blueprint runs low.</li>
                 </ul>
-                <div class="success-box" style="margin-top: 15px;">
-                    <i class="fas fa-balance-scale"></i>
-                    <strong>Standalone first:</strong>
-                    Every ecosystem feature is opt-in and degrades cleanly. Without Manager Core, Blueprint Manager behaves exactly as it did in v1.0.x. The integration is a bonus layer, never a dependency.
-                </div>
             </div>
 
             <div class="help-card">
@@ -331,7 +327,13 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_search_3') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_search_4') !!}</li>
                 </ul>
+                @include('blueprint-manager::help.partials.ecosystem-features')
             </div>
+        </div>
+
+        {{-- Plugins & Ecosystem --}}
+        <div id="plugins" class="help-section">
+            @include('blueprint-manager::help.partials.ecosystem-plugins')
         </div>
 
         {{-- Blueprint Library --}}
@@ -784,6 +786,22 @@ $(document).ready(function() {
         $('#'+section).addClass('active');
         $('.help-content').scrollTop(0);
     });
+    $('.help-section').on('click', 'a[data-goto]', function(e) {
+        e.preventDefault();
+        $('.help-nav .nav-link[data-section="' + $(this).data('goto') + '"]').click();
+    });
+    // A missing plugin pulses a few times as it comes into view, then stays
+    // marked. A section is hidden until it's picked, so each box waits.
+    if ('IntersectionObserver' in window) {
+        const pulse = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('eco-pulsing');
+                pulse.unobserve(entry.target);
+            });
+        }, { threshold: 0.5 });
+        document.querySelectorAll('.eco-pulse').forEach(el => pulse.observe(el));
+    }
     $('.faq-question').click(function() {
         $(this).closest('.faq-item').toggleClass('open');
     });

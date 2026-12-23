@@ -5,9 +5,9 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
-## Version 3.0.0 (*in preparation*)
+## Version 3.0.0 (*in preparation*): From Shelf to Contract
 
-**Backwards compatible.** 15 migrations, which only add tables and columns. They run by themselves when SeAT restarts.
+**Backwards compatible.** 15 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
 
 **Check your hangar divisions when you upgrade.** The divisions ticked in Settings used to matter only to Detect Containers. The library now shows every copy in them, to everyone who can see that library. If you never saved them, nothing new shows until you do. If you did, look over the ticked list.
 
@@ -70,6 +70,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ### 📖 Help
 
+- **Plugins & Ecosystem.** Help lists every plugin Blueprint Manager works with, what each one adds, and whether this server has it.
 - **Container matching is described as it works.** Help and the README promised `*` wildcards and matching that ignores capitals. There were never either: use the Contains and Starts With match types.
 - **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
 

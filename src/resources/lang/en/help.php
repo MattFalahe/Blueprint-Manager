@@ -61,13 +61,13 @@ return [
     'feature_library_desc' => 'Browse every blueprint copy by your own shelves or by EVE\'s blueprint tree, with free stock at a glance',
     
     'feature_requests_title' => 'Request System',
-    'feature_requests_desc' => 'Members can request blueprints with full approval/rejection workflow',
+    'feature_requests_desc' => 'Members fill a basket and send it as one request, and follow it until it\'s delivered',
     
     'feature_notifications_title' => 'Notifications',
-    'feature_notifications_desc' => 'Discord/Slack webhooks for request updates and status changes',
+    'feature_notifications_desc' => 'Discord/Slack webhooks for requests, contracts and low stock',
     
     'feature_statistics_title' => 'Statistics',
-    'feature_statistics_desc' => 'Track request activity, popular blueprints, and character usage',
+    'feature_statistics_desc' => 'Requests, copies delivered, ISK and the most wanted blueprints',
     
     'feature_autosync_title' => 'Auto-Sync',
     'feature_autosync_desc' => 'Automatically updates from SeAT\'s ESI data sync',
@@ -135,30 +135,30 @@ return [
     'feat_org_5' => '<strong>Real-Time Data:</strong> Always shows current blueprint data from SeAT',
 
     'request_management' => 'Request Management',
-    'feat_req_1' => '<strong>Simple Request Creation:</strong> Select blueprint, specify quantity and runs',
-    'feat_req_2' => '<strong>Request States:</strong> Pending, Approved, Rejected, Fulfilled',
-    'feat_req_3' => '<strong>Status Tracking:</strong> View all requests with filtering by state',
-    'feat_req_4' => '<strong>Request Notes:</strong> Add context when requesting or responding',
-    'feat_req_5' => '<strong>Self-Service Deletion:</strong> Users can delete their own pending/rejected requests',
+    'feat_req_1' => '<strong>One Basket, One Request:</strong> Add copies from the library and send them together <span class="badge badge-success">NEW</span>',
+    'feat_req_2' => '<strong>Held for You:</strong> Copies in a basket or a sent request can\'t be taken by someone else <span class="badge badge-success">NEW</span>',
+    'feat_req_3' => '<strong>Order Copies:</strong> Ask for copies of an original the library shows, with the runs you need <span class="badge badge-success">NEW</span>',
+    'feat_req_4' => '<strong>Prices and Delivery:</strong> A programme sets prices by blueprint tree branch, and fees for the places you deliver to <span class="badge badge-success">NEW</span>',
+    'feat_req_5' => '<strong>Contract Checks:</strong> The contract is found by the request\'s key, checked, and marks the request delivered <span class="badge badge-success">NEW</span>',
 
     'notifications_features' => 'Notifications',
     'feat_notif_1' => '<strong>Rich Embeds:</strong> Color-coded Discord/Slack messages',
-    'feat_notif_2' => '<strong>Per-Event Configuration:</strong> Enable/disable notifications for each event type',
+    'feat_notif_2' => '<strong>Per-Event Configuration:</strong> Eight events, each with its own switch and role, from a new request to stock running low',
     'feat_notif_3' => '<strong>Corporation Filtering:</strong> Send notifications only for specific corporations',
     'feat_notif_4' => '<strong>Test Function:</strong> Verify webhook configuration before going live',
     'feat_notif_5' => '<strong>Clean Formatting:</strong> Minimal emojis, easy to scan',
 
     'statistics_analytics' => 'Statistics & Analytics',
-    'feat_stats_1' => '<strong>Overall Metrics:</strong> Total requests, approval rates, average processing time',
+    'feat_stats_1' => '<strong>Overall Metrics:</strong> Requests, copies delivered, ISK quoted and delivered, and the typical wait',
     'feat_stats_2' => '<strong>Character Statistics:</strong> Track most active requesters',
     'feat_stats_3' => '<strong>Blueprint Popularity:</strong> See which blueprints are requested most',
     'feat_stats_4' => '<strong>Time Series Data:</strong> Visualize request trends over time (7, 30, 90 days)',
-    'feat_stats_5' => '<strong>Corporation Breakdown:</strong> Compare activity across multiple corporations',
+    'feat_stats_5' => '<strong>Filters:</strong> Look at one corporation or one period',
 
     'search_filtering' => 'Search & Filtering',
     'feat_search_1' => '<strong>Two Ways to Browse:</strong> Open a shelf, or walk down EVE\'s blueprint tree',
     'feat_search_2' => '<strong>Text Search:</strong> Find a blueprint by name, anywhere in the library',
-    'feat_search_3' => '<strong>Request Filtering:</strong> Filter by state, character, date range',
+    'feat_search_3' => '<strong>Stock Page:</strong> Originals, free copies, minimums and the originals you don\'t own, with CSV export <span class="badge badge-success">NEW</span>',
     'feat_search_4' => '<strong>Detail Lines:</strong> Click a blueprint to see every ME, TE and runs combination in stock, and its running jobs',
 
     // Blueprint Library Section
