@@ -235,9 +235,17 @@ $(document).ready(function() {
             });
     }
 
+    // The question has its own confirm button, so the dialog's other buttons
+    // step aside until it is answered or taken back.
+    function onlyTheQuestion(open) {
+        $('#requestActions').toggle(!open);
+        $('#requestBody .request-lines button').prop('disabled', open);
+    }
+
     // Notes are asked for in the dialog itself, next to what they are about.
     function ask(about) {
         asking = about;
+        onlyTheQuestion(true);
         $('#requestAsk').html('<form class="request-ask"><label for="askNotes">' + esc(about.label) + '</label>'
             + '<textarea id="askNotes" class="form-control" rows="2" maxlength="1000"' + (about.required ? ' required' : '') + '></textarea>'
             + '<div class="mt-2"><button type="submit" class="btn ' + (about.required ? 'btn-danger' : 'btn-bp-primary') + '">' + esc(about.button) + '</button> '
@@ -265,8 +273,13 @@ $(document).ready(function() {
     $('#requestBody').on('submit', '.request-ask', function(event) {
         event.preventDefault();
         act('POST', asking.path, { notes: $('#askNotes').val().trim() || null });
-    }).on('click', '.ask-stop', () => $('#requestAsk').empty())
-    .on('click', '.reject-line', function() {
+    }).on('click', '.ask-stop', function() {
+        $('#requestAsk').empty();
+        onlyTheQuestion(false);
+        // The button that had the focus is gone, and Escape only closes the
+        // dialog while the focus is inside it.
+        $('#requestModal').trigger('focus');
+    }).on('click', '.reject-line', function() {
         const line = shown.lines.find(line => line.id === $(this).data('line'));
         ask({ path: '/lines/' + line.id + '/reject', label: BP.fill(text.notes_reject_line, { name: line.name }), button: text.reject_line, required: true });
     }).on('click', '.copy-value', function() {
