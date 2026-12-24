@@ -111,7 +111,7 @@ class PluginHealth
             return [];
         }
 
-        return [$this->finding('sync_stopped', null, 'Requests are no longer being followed', 'Copy jobs, contracts and stock were last checked on ' . gmdate('j M Y, H:i', $last) . ' EVE time. It should happen every 15 minutes.', 'Diagnostics > Programmes, and SeAT\'s queue')];
+        return [$this->finding('sync_stopped', null, 'Requests are no longer being followed', 'Copy jobs, contracts and stock were last checked on ' . gmdate('j M Y, H:i', $last) . ' EVE time. It should happen every 15 minutes.', 'SeAT\'s queue and scheduler. SeAT admins see more under Diagnostics > Programmes')];
     }
 
     /** Programmes whose contracts SeAT cannot see, so nothing is ever marked delivered. */

@@ -7,6 +7,7 @@ return [
     'stock' => 'Stock',
     'programmes' => 'Programmes & Prices',
     'statistics' => 'Statistics',
+    'diagnostics' => 'Diagnostics',
     'settings' => 'Settings',
     'help' => 'Help & Documentation',
 ];

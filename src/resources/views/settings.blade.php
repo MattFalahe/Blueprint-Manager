@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=8">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=9">
 @endpush
 
 
@@ -16,43 +16,56 @@
 
 <div id="alertContainer" style="position: fixed; top: 60px; right: 20px; z-index: 9999; width: 400px; max-width: 90vw;"></div>
 
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
+@php
+    $pages = [
+        ['fas fa-book', trans('blueprint-manager::common.settings_group_library'), [
+            ['containerConfig', 'fas fa-box', trans('blueprint-manager::common.container_configuration')],
+            ['librarySharing', 'fas fa-share-alt', trans('blueprint-manager::common.library_sharing')],
+        ]],
+        ['fas fa-bell', trans('blueprint-manager::common.settings_group_alerts'), [
+            ['webhookConfig', 'fab fa-discord', trans('blueprint-manager::common.webhooks')],
+        ]],
+    ];
+@endphp
+<div class="settings-wrapper">
+    <div class="settings-sidebar">
+        <div class="card card-dark">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-cog"></i> {{ trans('blueprint-manager::common.settings_menu') }}</h3>
+            </div>
+            <div class="card-body p-0">
+                <ul class="nav nav-pills flex-column" id="settingsMenu" role="tablist">
+                    @foreach($pages as [$groupIcon, $group, $entries])
+                    <li class="nav-header"><i class="{{ $groupIcon }}"></i> {{ $group }}</li>
+                    @foreach($entries as [$id, $icon, $label])
+                    <li class="nav-item">
+                        <a class="nav-link {{ $id === 'containerConfig' ? 'active' : '' }}" data-toggle="tab" href="#{{ $id }}" role="tab"><i class="{{ $icon }}"></i> {{ $label }}</a>
+                    </li>
+                    @endforeach
+                    @endforeach
+                </ul>
+            </div>
+        </div>
 
-            <div class="card card-dark">
-                <div class="card-header">
-                    <h3 class="card-title">
-                        <i class="fas fa-cog"></i>
-                        {{ trans('blueprint-manager::common.settings') }}
-                    </h3>
-                </div>
-                <div class="card-body">
+        <div class="card card-dark">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-info-circle"></i> {{ trans('blueprint-manager::common.settings_scope') }}</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">{{ trans('blueprint-manager::common.settings_scope_text') }}</p>
+                <a href="{{ route('blueprint-manager.programmes') }}" class="btn btn-sm btn-bp-secondary"><i class="fas fa-tags"></i> {{ trans('blueprint-manager::menu.programmes') }}</a>
+            </div>
+        </div>
+    </div>
 
-            {{-- Settings Tabs --}}
-            <ul class="nav nav-tabs" id="settingsTabs" role="tablist">
-                <li class="nav-item">
-                    <a class="nav-link active" id="container-tab" data-toggle="tab" href="#containerConfig" role="tab">
-                        <i class="fas fa-box"></i> Container Configuration
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" id="webhook-tab" data-toggle="tab" href="#webhookConfig" role="tab">
-                        <i class="fab fa-discord"></i> {{ trans('blueprint-manager::common.webhooks') }}
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" id="sharing-tab" data-toggle="tab" href="#librarySharing" role="tab">
-                        <i class="fas fa-share-alt"></i> {{ trans('blueprint-manager::common.library_sharing') }}
-                    </a>
-                </li>
-            </ul>
-
+    <div class="settings-content">
+        <div class="card card-dark">
+            <div class="card-body">
             <div class="tab-content" id="settingsTabContent">
                 {{-- Container Configuration Tab --}}
                 <div class="tab-pane fade show active" id="containerConfig" role="tabpanel">
                     {{-- Container Configuration Section --}}
-                    <div class="settings-section mt-3">
+                    <div class="settings-section">
                         <h4>
                             <i class="fas fa-box"></i> {{ trans('blueprint-manager::common.container_configuration') }}
                         </h4>
@@ -60,8 +73,8 @@
                         <div class="info-banner">
                             <i class="fas fa-info-circle"></i>
                             <strong>About Container Configuration:</strong>
-                            Configure which corporation asset containers contain blueprints and how they should be categorized. 
-                            Use the "Detect Containers" feature to automatically find containers with blueprints.
+                            Copies in a container with a configuration go on its shelf in the library. Pick a corporation
+                            to choose its hangar divisions too, or to look for containers that hold blueprints.
                         </div>
 
                 {{-- Corporation Selector & Actions --}}
@@ -75,8 +88,8 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-6 d-flex align-items-end">
-                        <button type="button" class="btn btn-bp-primary mr-2" id="addConfigBtn">
+                    <div class="col-md-6 d-flex flex-wrap flex-md-nowrap align-items-end mt-3 mt-md-0">
+                        <button type="button" class="btn btn-bp-primary mr-md-2" id="addConfigBtn">
                             <i class="fas fa-plus"></i> {{ trans('blueprint-manager::common.add_configuration') }}
                         </button>
                         <button type="button" class="btn btn-info" id="detectContainersBtn" disabled>
@@ -86,7 +99,7 @@
                 </div>
 
                 {{-- Hangar Division Filter Section --}}
-                <div class="card mb-3" id="hangarFilterCard" style="display: none;">
+                <div class="card card-dark mb-3" id="hangarFilterCard" style="display: none;">
                     <div class="card-header">
                         <h5 class="mb-0">
                             <i class="fas fa-warehouse"></i> Library Hangar Divisions
@@ -142,7 +155,7 @@
                             @foreach($configurations as $config)
                             <tr data-config-id="{{ $config->id }}" data-corp-id="{{ $config->corporation_id }}">
                                 <td>{{ $config->corporation->name ?? 'Unknown' }}</td>
-                                <td><code>{{ $config->container_name }}</code></td>
+                                <td><code class="container-name">{{ $config->container_name }}</code></td>
                                 <td><span class="badge badge-secondary">{{ $config->display_category }}</span></td>
                                 <td><span class="badge match-type-badge badge-info">{{ ucfirst(str_replace('_', ' ', $config->match_type)) }}</span></td>
                                 <td><span class="badge badge-priority badge-dark">{{ $config->priority }}</span></td>
@@ -173,7 +186,7 @@
 
         {{-- Discord Webhooks Tab --}}
         <div class="tab-pane fade" id="webhookConfig" role="tabpanel">
-            <div class="settings-section mt-3">
+            <div class="settings-section">
                 <h4>
                     <i class="fab fa-discord"></i> {{ trans('blueprint-manager::common.webhooks') }}
                 </h4>
@@ -222,7 +235,7 @@
 
         {{-- Library Sharing Tab --}}
         <div class="tab-pane fade" id="librarySharing" role="tabpanel">
-            <div class="settings-section mt-3">
+            <div class="settings-section">
                 <h4>
                     <i class="fas fa-share-alt"></i> {{ trans('blueprint-manager::common.library_sharing') }}
                 </h4>
@@ -273,10 +286,8 @@
         </div> {{-- End Library Sharing Tab --}}
 
             </div> {{-- End Tab Content --}}
-
-                </div>
             </div>
-
+        </div>
     </div>
 </div>
 </div>
@@ -665,7 +676,6 @@
     </div>
 </div>
 
-</div>
 @endsection
 
 @push('javascript')
@@ -679,7 +689,7 @@ $(document).ready(function() {
     // Bootstrap puts the backdrop on <body>; a dialog left inside SeAT's
     // content wrapper can end up under it and take no clicks. Each dialog
     // carries the wrapper class itself, so its styles survive the move.
-    $('.blueprint-manager-wrapper .modal').on('show.bs.modal', function() {
+    $('.modal.blueprint-manager-wrapper').on('show.bs.modal', function() {
         if (!$(this).parent().is('body')) {
             $(this).appendTo('body');
         }
@@ -1572,6 +1582,11 @@ $(document).ready(function() {
         });
     });
 
+    // The address remembers the page, so a reload or a link opens the same one.
+    $('#settingsMenu a').on('shown.bs.tab', function() {
+        history.replaceState(null, '', this.hash);
+    });
+
     // Load webhooks when webhook tab is shown
     $('a[href="#webhookConfig"]').on('shown.bs.tab', function() {
         loadWebhooks();
@@ -1581,6 +1596,8 @@ $(document).ready(function() {
     $('a[href="#webhookConfig"]').on('click', function() {
         loadWebhooks();
     });
+
+    $('#settingsMenu a').filter(function() { return this.hash === location.hash; }).tab('show');
 
     // Load webhooks initially if webhook tab is active on page load
     if ($('#webhookConfig').hasClass('active') || $('#webhookConfig').hasClass('show')) {

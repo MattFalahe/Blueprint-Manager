@@ -6,7 +6,8 @@
             'icon' => 'fa-network-wired',
             'url' => 'https://github.com/MattFalahe/manager-core',
             'text' => 'The hub of the plugin ecosystem. It carries events and data between the plugins, so each one can use what the others know.',
-            'here' => 'Other plugins hear about each request through it, and can ask for a member\'s or a corporation\'s request figures. From 1.2.1 its Diagnostics shows Blueprint Manager\'s version, and its Watchdog warns if it stops loading.',
+            'here' => 'Other plugins hear about each request through it, and can ask for a member\'s or a corporation\'s request figures. From 1.2.1 its Watchdog warns if Blueprint Manager stops loading.'
+                . (auth()->user()->can('global.superuser') ? ' Its Diagnostics shows which version is installed.' : ''),
         ],
         'hr-manager' => [
             'icon' => 'fa-users',

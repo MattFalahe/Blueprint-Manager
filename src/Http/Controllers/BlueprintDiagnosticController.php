@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Schema;
 use Seat\Web\Http\Controllers\Controller;
 
 /**
- * Admin-only diagnostic dashboard. Reached via /blueprint-manager/diagnostic,
- * deliberately NOT in the sidebar. Follows the suite diagnostic standard:
+ * Diagnostics, for SeAT admins only: they alone see it in the sidebar and in
+ * Help. Follows the suite diagnostic standard:
  *
  *   Tier 1 (universal): Health Checks (default) / Master Test /
  *                       System Validation / Settings Health / Data Integrity
@@ -31,8 +31,7 @@ use Seat\Web\Http\Controllers\Controller;
  *
  * Every check is read-only and cheap (DB counts + a few SDE/Schema lookups),
  * so the page builds all tabs in one pass — no lazy-loading needed. Every
- * tab opens with an intro box explaining what it does, since the diagnostic
- * is not part of Help & Documentation.
+ * tab opens with an intro box explaining what it does.
  */
 class BlueprintDiagnosticController extends Controller
 {

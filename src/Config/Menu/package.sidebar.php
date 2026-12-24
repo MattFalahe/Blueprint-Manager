@@ -45,6 +45,13 @@ return [
                 'permission' => 'blueprint-manager.programmes',
             ],
             [
+                'name'  => 'Diagnostics',
+                'label' => 'blueprint-manager::menu.diagnostics',
+                'icon'  => 'fas fa-stethoscope',
+                'route' => 'blueprint-manager.diagnostic',
+                'permission' => 'global.superuser',
+            ],
+            [
                 'name'  => 'Settings',
                 'label' => 'blueprint-manager::menu.settings',
                 'icon'  => 'fas fa-cog',

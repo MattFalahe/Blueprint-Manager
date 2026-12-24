@@ -1539,54 +1539,79 @@
 }
 
 /* ============================================
-   Tab Navigation
+   Settings page: a menu beside one card, as in the other plugins
    ============================================ */
-.blueprint-manager-wrapper .nav-tabs {
-    border-bottom: 2px solid #454d55;
+.blueprint-manager-wrapper .settings-wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
 }
 
-.blueprint-manager-wrapper .nav-tabs .nav-link {
-    color: #c2c7d0;
-    font-size: 0.95rem;
-    font-weight: 500;
-    padding: 10px 16px;
-    border: none;
-    background: transparent;
-    margin-right: 8px;
-    border-radius: 8px 8px 0 0;
-    transition: all 0.3s ease;
+.blueprint-manager-wrapper .settings-sidebar {
+    flex: 0 0 250px;
 }
 
-.blueprint-manager-wrapper .nav-tabs .nav-link:hover {
+.blueprint-manager-wrapper .settings-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.blueprint-manager-wrapper .settings-sidebar .card-title {
     color: var(--bp-text-white);
-    background-color: rgba(255, 255, 255, 0.05);
+    font-size: 1.1rem;
 }
 
-.blueprint-manager-wrapper .nav-tabs .nav-link.active {
-    background-color: #343a40;
-    border: 2px solid #454d55;
-    border-bottom: 2px solid #343a40;
+.blueprint-manager-wrapper .settings-sidebar .nav-header {
+    padding: 0.5rem 1rem;
+    border-left: 3px solid var(--bp-primary-start);
+    background: rgba(102, 126, 234, 0.1);
+    color: var(--bp-text-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+.blueprint-manager-wrapper .settings-sidebar .nav-link {
+    margin: 0.25rem 0;
+    padding: 0.5rem 1rem;
+    border-radius: 5px;
+    color: #e2e8f0;
+}
+
+.blueprint-manager-wrapper .settings-sidebar .nav-link i {
+    width: 20px;
+    margin-right: 0.5rem;
+    text-align: center;
+}
+
+.blueprint-manager-wrapper .settings-sidebar .nav-link:hover {
+    background: rgba(102, 126, 234, 0.2);
+}
+
+/* SeAT's skins colour the active pill themselves. */
+.blueprint-manager-wrapper .settings-sidebar .nav-link.active,
+.blueprint-manager-wrapper .settings-sidebar .nav-link.active i {
     color: var(--bp-text-white) !important;
-    font-weight: 600;
 }
 
-.blueprint-manager-wrapper .nav-tabs .nav-link.active i {
-    color: var(--bp-text-white) !important;
+.blueprint-manager-wrapper .settings-sidebar .nav-link.active {
+    background: linear-gradient(135deg, var(--bp-primary-start) 0%, var(--bp-primary-end) 100%) !important;
 }
 
-.blueprint-manager-wrapper .nav-tabs .nav-link.active .badge {
-    color: var(--bp-text-white) !important;
+/* Two spaces in a row are why a name matches nothing, so they have to show. */
+.blueprint-manager-wrapper .container-name {
+    color: inherit;
+    white-space: pre-wrap;
 }
 
-.blueprint-manager-wrapper .tab-content {
-    background: rgba(0, 0, 0, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-top: none;
-    padding-top: 20px;
-}
+@media (max-width: 991px) {
+    .blueprint-manager-wrapper .settings-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+    }
 
-.blueprint-manager-wrapper .tab-pane {
-    padding: 1.5rem;
+    .blueprint-manager-wrapper .settings-sidebar {
+        flex: none;
+    }
 }
 
 /* ============================================
@@ -1647,11 +1672,6 @@ div.blueprint-manager-wrapper table.table td {
 /* Muted text */
 div.blueprint-manager-wrapper .text-muted {
     color: var(--bp-text-muted) !important;
-}
-
-/* Tab panes darker background */
-div.blueprint-manager-wrapper div.tab-pane {
-    background-color: transparent !important;
 }
 
 /* ============================================
@@ -2028,17 +2048,10 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
 /* ============================================
    Settings sections (preserved BP-specific)
    ============================================ */
-.blueprint-manager-wrapper .settings-section {
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 0.25rem;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-}
-
 .blueprint-manager-wrapper .settings-section h4 {
-    color: var(--bp-info);
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
+    color: var(--bp-text-white);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     font-size: 1.25rem;
 }
@@ -2656,7 +2669,8 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     }
 
     .btn-bp-primary,
-    .btn-bp-secondary {
+    .btn-bp-secondary,
+    #detectContainersBtn {
         width: 100%;
         margin-bottom: var(--bp-spacing-sm);
     }
@@ -2749,10 +2763,6 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     .blueprint-manager-wrapper .filter-section,
     .blueprint-manager-wrapper .library-filters,
     .blueprint-manager-wrapper .filter-controls {
-        padding: 1rem;
-    }
-
-    .blueprint-manager-wrapper .settings-section {
         padding: 1rem;
     }
 }

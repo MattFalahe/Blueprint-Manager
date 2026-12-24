@@ -49,7 +49,14 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Five new notifications:** copies ready to contract, contract needs a look, stock running low, the daily list, and Plugin health. All are off until you tick them.
 - **Plugin health** tells you what looks set up but won't work: a deleted webhook, a container name that matches nothing, a contract character without a token, or notifications that can never go off. It's sent when the list changes, weekly while something is open, and once when everything is fixed.
 - **One message per request**, however many blueprints are in it.
+- **Diagnostics is for SeAT admins only**, the accounts with SeAT's Administrator tick, and it's in their menu now. The plugin's own permissions no longer open it, and Help only mentions it to SeAT admins. Testing a webhook is still in Settings too.
 - **A Programmes tab in Diagnostics** shows what a programme is missing, how fresh its contracts and jobs are, and keys that were typed wrong.
+
+### ⚙️ Settings
+
+- **Settings has a menu on the left**, like my other plugins, and the address remembers which page you're on.
+- **The top permission is called Admin** instead of Administer Blueprint Manager. It's the same permission, so nobody's roles change.
+- **Container names show as they are**, double spaces included, since those are why a name matches nothing.
 
 ### 🔗 Manager Core
 

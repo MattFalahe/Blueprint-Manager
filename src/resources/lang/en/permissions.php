@@ -10,6 +10,6 @@ return [
     'manage_requests_label' => 'Manage Blueprint Requests',
     'manage_requests_description' => 'Approve, reject, and fulfill blueprint requests',
     
-    'settings_label' => 'Administer Blueprint Manager',
-    'settings_description' => 'Manage Blueprint Manager settings and container configurations',
+    'settings_label' => 'Admin',
+    'settings_description' => 'Settings, library sharing, webhooks, and every corporation\'s programme and stock',
 ];

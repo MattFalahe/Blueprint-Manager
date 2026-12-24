@@ -4,7 +4,7 @@
 @section('page_header', 'Blueprint Manager - Diagnostics')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=9">
 <style>
     /* Diagnostic chrome — scoped to .blueprint-manager-wrapper.diagnostic-page
        so it cannot leak into other Blueprint Manager views. Mirrors the

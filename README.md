@@ -174,7 +174,9 @@ Configure in SeAT's role management:
 - `blueprint-manager.view` - View blueprint library
 - `blueprint-manager.request` - Create and view own requests
 - `blueprint-manager.manage_requests` - Process requests and view statistics
-- `blueprint-manager.settings` - Configure system settings
+- `blueprint-manager.settings` (Admin) - Settings, library sharing, webhooks, and every corporation's programme and stock
+
+Diagnostics is for SeAT admins only, the accounts with SeAT's Administrator tick. No permission opens it.
 
 ## Support
 

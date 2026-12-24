@@ -447,12 +447,11 @@ Route::group([
         'middleware' => 'can:blueprint-manager.view',
     ]);
 
-    // Diagnostic dashboard — admin-only, deliberately NOT in the sidebar.
-    // Reach via /blueprint-manager/diagnostic. Gated on the settings tier
-    // (Blueprint Manager's admin-equivalent permission).
+    // SeAT admins only, as on Manager Core: the plugin's own admin permission
+    // does not open it.
     Route::get('/diagnostic', [
         'as' => 'blueprint-manager.diagnostic',
         'uses' => 'BlueprintDiagnosticController@index',
-        'middleware' => 'can:blueprint-manager.settings',
+        'middleware' => 'can:global.superuser',
     ]);
 });

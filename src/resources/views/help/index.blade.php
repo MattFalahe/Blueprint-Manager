@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::help.help_documentation'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=9">
 <style>
     /* "What's new" — green-accented, list form. Scoped + !important so a
        custom SeAT theme can't wash out the green or the text contrast. */
@@ -78,6 +78,11 @@
                     <li class="nav-item">
                         <a href="#" class="nav-link" data-section="troubleshooting"><i class="fas fa-wrench"></i> {{ trans('blueprint-manager::help.troubleshooting') }}</a>
                     </li>
+                    @can('global.superuser')
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-section="diagnostics"><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_title') }}</a>
+                    </li>
+                    @endcan
                 </ul>
             </div>
         </div>
@@ -236,6 +241,9 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <a href="{{ route('blueprint-manager.library') }}" class="quick-link"><i class="fas fa-book"></i> {{ trans('blueprint-manager::help.view_library') }}</a>
                     <a href="{{ route('blueprint-manager.requests') }}" class="quick-link"><i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::help.view_requests') }}</a>
                     <a href="{{ route('blueprint-manager.statistics') }}" class="quick-link"><i class="fas fa-chart-line"></i> {{ trans('blueprint-manager::help.view_statistics') }}</a>
+                    @can('global.superuser')
+                    <a href="{{ route('blueprint-manager.diagnostic') }}" class="quick-link"><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_open') }}</a>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -621,6 +629,10 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.perm_settings_purpose') !!}</li>
                     <li>{!! trans('blueprint-manager::help.perm_settings_recommended') !!}</li>
                 </ul>
+                @can('global.superuser')
+                <h5>{{ trans('blueprint-manager::help.perm_seat_admin') }}</h5>
+                <p>{{ trans('blueprint-manager::help.perm_seat_admin_desc') }}</p>
+                @endcan
                 <h4>{{ trans('blueprint-manager::help.permission_scenarios') }}</h4>
                 <div class="feature-grid">
                     <div class="feature-item">
@@ -670,19 +682,30 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
             </div>
         </div>
 
+        {{-- Left out of the page for everyone else, so the search can't find it either. --}}
+        @can('global.superuser')
+        <div id="diagnostics" class="help-section">
+            <div class="help-card">
+                <h3><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_title') }}</h3>
+                <p>{{ trans('blueprint-manager::help.diagnostics_intro') }}</p>
+                <p>{!! trans('blueprint-manager::help.diagnostics_where') !!}</p>
+                <div class="quick-links" style="max-width: 240px;">
+                    <a href="{{ route('blueprint-manager.diagnostic') }}" class="quick-link"><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_open') }}</a>
+                </div>
+                <h4>{{ trans('blueprint-manager::help.diagnostics_tabs') }}</h4>
+                <ul>
+                    @foreach(trans('blueprint-manager::help.diagnostics_tab_list') as $name => $what)
+                    <li><strong>{{ $name }}:</strong> {{ $what }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+        @endcan
+
         {{-- Troubleshooting --}}
         <div id="troubleshooting" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-wrench"></i> {{ trans('blueprint-manager::help.troubleshooting_guide') }}</h3>
-
-                <div class="info-box">
-                    <i class="fas fa-stethoscope"></i>
-                    <strong>Diagnostics page:</strong>
-                    Administrators (with the Settings permission) can open the diagnostic dashboard at
-                    <code>/blueprint-manager/diagnostic</code> for live health checks, system validation,
-                    data-integrity checks, a webhook tester, and a per-request trace. It is deliberately not
-                    in the sidebar; reach it by URL. Start there whenever something looks off.
-                </div>
 
                 <h4>{{ trans('blueprint-manager::help.trouble_no_blueprints') }}</h4>
                 <div class="purple-box"><strong>{{ trans('blueprint-manager::help.symptom') }}:</strong> {{ trans('blueprint-manager::help.symptom_no_bp') }}</div>
