@@ -177,7 +177,7 @@ class StockService
             'id' => $id,
             'name' => $name,
             'branch' => $tree['types'][$id] ?? 0,
-            'path' => $this->path($tree, $id),
+            'path' => implode(' > ', $this->path($tree, $id)),
             'held_by' => $holders[$id] ?? [],
         ])->values()->all();
     }

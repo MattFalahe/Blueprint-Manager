@@ -3032,6 +3032,14 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     height: 0.5rem;
 }
 
+/* Shelf, ME and TE are in the opened row too. Without them the stock fits. */
+@media (max-width: 640px) {
+    .blueprint-manager-wrapper #libraryTable > thead > tr > th:nth-child(n+2):nth-child(-n+4),
+    .blueprint-manager-wrapper #libraryTable > tbody > tr > td:nth-child(n+2):nth-child(-n+4) {
+        display: none;
+    }
+}
+
 @media (max-width: 576px) {
     .blueprint-manager-wrapper .library-switcher,
     .blueprint-manager-wrapper .library-switcher select,

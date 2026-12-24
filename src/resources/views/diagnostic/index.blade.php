@@ -182,7 +182,7 @@
     {{-- ============ SETTINGS HEALTH ============ --}}
     <div class="diag-tab-pane" data-pane="settings">
         <div class="diag-tab-intro">
-            <p><strong>What this tab does:</strong> lists the effective configuration values and the per-corporation detection settings (which hangar divisions get scanned).</p>
+            <p><strong>What this tab does:</strong> lists the effective configuration values and the per-corporation detection settings (which hangar divisions the library shows).</p>
             <p><strong>When to use:</strong> to confirm a config change took effect, or to see which corps have detection configured.</p>
             <p><strong>Heads up:</strong> config lives in <code>blueprint-manager.config.php</code>; publish + restart for edits to apply.</p>
         </div>
@@ -207,7 +207,7 @@
                 @forelse($settingsHealth['detection'] as $d)
                     <div class="diag-row">
                         <div class="diag-row-label">{{ $d['corp_name'] }}</div>
-                        <div class="diag-row-body"><span class="diag-row-value">{{ $d['division_count'] }} hangar division(s) scanned</span></div>
+                        <div class="diag-row-body"><span class="diag-row-value">{{ $d['division_count'] }} hangar division(s) in the library</span></div>
                     </div>
                 @empty
                     <p class="text-muted" style="padding: 0.5rem 0;">No per-corp detection settings saved (defaults apply: CorpSAG1-7 + AssetSafety).</p>

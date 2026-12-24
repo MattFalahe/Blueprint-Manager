@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::menu.statistics'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=7">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=8">
 @endpush
 
 
@@ -50,7 +50,7 @@
         <div class="row align-items-end">
             <div class="col-md-4">
                 <label for="corporationFilter" class="form-label">Filter by Corporation</label>
-                <select id="corporationFilter" class="form-select">
+                <select id="corporationFilter" class="form-control">
                     <option value="">All Corporations</option>
                     @foreach($corporations as $corp)
                         <option value="{{ $corp->corporation_id }}">{{ $corp->name }}</option>
@@ -59,7 +59,7 @@
             </div>
             <div class="col-md-4">
                 <label for="timeFilter" class="form-label">Time Period</label>
-                <select id="timeFilter" class="form-select">
+                <select id="timeFilter" class="form-control">
                     <option value="7">Last 7 Days</option>
                     <option value="30">Last 30 Days</option>
                     <option value="90">Last 90 Days</option>
