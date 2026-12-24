@@ -58,6 +58,13 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **The top permission is called Admin** instead of Administer Blueprint Manager. It's the same permission, so nobody's roles change.
 - **Container names show as they are**, double spaces included, since those are why a name matches nothing.
 
+### 📖 Help
+
+- **Everyone reads only what concerns them.** A member sees the library and how to ask for copies. People who handle requests also see contracts, prices, stock and statistics. Setup, permissions and troubleshooting are for the Admin permission.
+- **Handling requests has a short start of its own** under Getting Started.
+- **Search looks through all of Help**, not only the page that's open.
+- **Corrected what no longer matched the plugin**, like graphs and comparisons that Statistics doesn't have, and how to cancel a request.
+
 ### 🔗 Manager Core
 
 - **Events carry the request they belong to.** Each blueprint in a request still sends its own event, now with `order_id`.

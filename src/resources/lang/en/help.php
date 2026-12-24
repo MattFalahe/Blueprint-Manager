@@ -4,6 +4,7 @@ return [
     // Navigation
     'help_documentation' => 'Help & Documentation',
     'search_placeholder' => 'Search documentation...',
+    'search_nothing' => 'Nothing found. Try another word.',
     'overview' => 'Overview',
     'getting_started' => 'Getting Started',
     'features' => 'Features',
@@ -124,6 +125,19 @@ return [
     'first_steps_step4' => '<strong>Test the System</strong>',
     'first_steps_step4_desc' => 'Create a test request and approve/reject it to verify notifications work',
 
+    'handling_start' => [
+        'title' => 'If You Handle Requests',
+        'intro' => 'Members send their requests to you. From the first look to the contract it goes like this:',
+        'steps' => [
+            '<strong>Open Requests</strong> and pick <strong>Everyone\'s</strong>. It lists the open ones, and the <strong>To check</strong> filter shows contracts that need a look.',
+            '<strong>Look at the price.</strong> It comes from your corporation\'s programme. If it says on request, agree it with the member.',
+            '<strong>Approve it.</strong> Copies from stock are already set aside. For the rest, start the copy jobs.',
+            '<strong>Make the contract</strong> once it says Ready to contract. The request shows who it goes to, for how much, and the key for the description.',
+            '<strong>Leave the rest to the plugin.</strong> It finds the contract by its key and marks the request delivered when it\'s accepted.',
+        ],
+        'more' => 'More about each step is under <a href="#requests" data-goto="requests">Request System</a>, and what runs low is on the <a href="#stock" data-goto="stock">Stock</a> page.',
+    ],
+
     // Features Section
     'features_complete' => 'Complete Feature List',
     
@@ -152,8 +166,8 @@ return [
     'feat_stats_1' => '<strong>Overall Metrics:</strong> Requests, copies delivered, ISK quoted and delivered, and the typical wait',
     'feat_stats_2' => '<strong>Character Statistics:</strong> Track most active requesters',
     'feat_stats_3' => '<strong>Blueprint Popularity:</strong> See which blueprints are requested most',
-    'feat_stats_4' => '<strong>Time Series Data:</strong> Visualize request trends over time (7, 30, 90 days)',
-    'feat_stats_5' => '<strong>Filters:</strong> Look at one corporation or one period',
+    'feat_stats_4' => '<strong>Price Classes:</strong> See which ones members ask for most',
+    'feat_stats_5' => '<strong>Filters:</strong> Look at one corporation, or the last 7, 30 or 90 days',
 
     'search_filtering' => 'Search & Filtering',
     'feat_search_1' => '<strong>Two Ways to Browse:</strong> Open a shelf, or walk down EVE\'s blueprint tree',
@@ -207,55 +221,19 @@ return [
     'pattern_priority' => 'Pattern Priority',
     'pattern_priority_desc' => 'If a container matches several configurations, the one with the highest priority is used. If only switched-off configurations match, the container stays out of the library, even inside a division you picked.',
 
-    // Request System Section
-    
-
-
-
-    
-
-
-    
-
-    
-
-
-
-
     // Statistics Section
     'statistics_analytics_title' => 'Statistics & Analytics',
-    'overall_statistics' => 'Overall Statistics',
-    'overall_stats_desc' => 'The main statistics page shows:',
-    'stat_1' => '<strong>Total Requests:</strong> All-time request count',
-    'stat_2' => '<strong>Approval Rate:</strong> Percentage of requests approved',
-    'stat_3' => '<strong>Fulfillment Rate:</strong> Percentage of approved requests fulfilled',
-    'stat_4' => '<strong>Average Processing Time:</strong> Time from request to fulfillment',
-    'stat_5' => '<strong>Pending Count:</strong> Currently awaiting review',
+    'statistics_help' => [
+        'intro' => 'Pick a corporation and a period at the top. The page then shows:',
+        'lines' => [
+            '<strong>Requests:</strong> How many there were, from how many characters, and where they stand: pending, approved, fulfilled or rejected',
+            '<strong>What went out:</strong> Copies delivered, ISK quoted and delivered, and the typical wait. Half the requests were quicker than that',
+            '<strong>Price classes:</strong> The ones asked for most, if the corporation has a programme',
+            '<strong>Characters:</strong> Who asks most, how often they\'re rejected, and their history when you open them. Unusual numbers are marked under Indicators',
+            '<strong>Blueprints:</strong> Which ones are asked for most, and by how many people',
+        ],
+    ],
 
-    'time_series_graphs' => 'Time Series Graphs',
-    'time_series_desc' => 'Visualize request activity over time:',
-    'time_7days' => '<strong>7 Days:</strong> Week-over-week trends',
-    'time_30days' => '<strong>30 Days:</strong> Monthly activity patterns',
-    'time_90days' => '<strong>90 Days:</strong> Quarterly analysis',
-
-    'character_statistics' => 'Character Statistics',
-    'char_stats_desc' => 'See which members are most active:',
-    'char_stat_1' => 'Request count per character',
-    'char_stat_2' => 'Approval/rejection breakdown',
-    'char_stat_3' => 'Click character to view their request history',
-
-    'blueprint_popularity' => 'Blueprint Popularity',
-    'bp_popularity_desc' => 'Identify most-requested blueprints:',
-    'bp_pop_1' => 'Total requests per blueprint type',
-    'bp_pop_2' => 'Average quantity requested',
-    'bp_pop_3' => 'Fulfillment success rate',
-
-    'corporation_comparison' => 'Corporation Comparison',
-    'corp_comp_desc' => 'Compare activity across multiple corporations:',
-    'corp_comp_1' => 'Request volume by corporation',
-    'corp_comp_2' => 'Approval rates comparison',
-    'corp_comp_3' => 'Processing time differences',
-    
     'use_cases' => 'Use Cases',
     'use_cases_desc' => 'Statistics help identify popular blueprints to keep in stock, track member activity, and measure manager responsiveness.',
 
@@ -265,7 +243,7 @@ return [
     'container_config_desc' => 'Define how blueprints are organized in your library:',
     
     'adding_pattern' => 'Adding a Container Pattern',
-    'add_pattern_1' => 'Click <strong>"Add Container Configuration"</strong>',
+    'add_pattern_1' => 'Click <strong>"Add Configuration"</strong>',
     'add_pattern_2' => 'Enter the <strong>Container Name</strong> and pick how it should match',
     'add_pattern_3' => 'Set the <strong>Display Category</strong> (e.g., "Capital Ships")',
     'add_pattern_4' => 'Select the corporation',
@@ -378,6 +356,8 @@ return [
     'scenario_director_4' => 'Admin',
     
     'configuration_note' => 'Configuration',
+    'help_by_role' => 'Help follows these',
+    'help_by_role_desc' => 'Everyone reads only what concerns them. Members don\'t see the parts about settings or handling requests, and request managers don\'t see the setup. If someone can\'t find something you see here, that\'s why.',
     'configuration_desc' => 'Assign permissions in SeAT\'s role management under Corporation → Access → Blueprint Manager.',
 
     // FAQ Section
@@ -390,6 +370,8 @@ return [
     'faq_2_q' => 'Why don\'t I see any blueprints in the library?',
     'faq_2_a' => 'Check these common issues:<ul><li>Is at least one hangar division ticked in Settings, or a container configured?</li><li>Do the container names in your configurations match the names in game, capitals included?</li><li>Has SeAT synced your corporation\'s assets and blueprints recently?</li></ul>Originals only show from a container with a configuration.',
 
+    'faq_2_a_member' => 'Whoever looks after Blueprint Manager picks what the library shows. If it\'s empty, ask them. If only a new copy is missing, wait for SeAT\'s next sync, typically 15-60 minutes.',
+
     'faq_3_q' => 'Can I organize blueprints from multiple corporations?',
     'faq_3_a' => 'Yes. Every corporation has its own configurations and hangar divisions, so you can manage the blueprints of several corporations in the same SeAT installation.',
 
@@ -397,28 +379,28 @@ return [
     'faq_4_a' => 'No, <code>*</code> is read as a normal character. Use the match type instead:<ul><li><strong>Contains:</strong> "Frigate" matches "T1 Frigates", "Faction Frigates BPC"</li><li><strong>Starts With:</strong> "Capital" matches "Capital Ships", "Capital Modules"</li><li><strong>Exact Match:</strong> The whole name</li></ul>Capitals count: "frigate" does not match "Frigates".',
 
     'faq_5_q' => 'Can members request blueprints that aren\'t in the library?',
-    'faq_5_a' => 'No. The request form lists the blueprints the library shows. This prevents requests for items you don\'t have and keeps the workflow realistic.',
+    'faq_5_a' => 'No, only what the library shows: its copies, and new copies of its originals if the corporation takes orders for them. What else can be ordered is set on the corporation\'s programme.',
 
     'faq_6_q' => 'Do notifications work with both Discord and Slack?',
     'faq_6_a' => 'Yes! Both Discord and Slack support webhook functionality. Simply create a webhook in your channel and paste the URL into Blueprint Manager\'s webhook configuration. The formatting works for both platforms.',
 
     'faq_7_q' => 'Can I have different notifications go to different channels?',
-    'faq_7_a' => 'Yes! Create multiple webhook configurations with different URLs. Each webhook can be configured to notify for specific events (created, approved, rejected, fulfilled) and optionally filtered by corporation.',
+    'faq_7_a' => 'Yes! Create multiple webhook configurations with different URLs. Each webhook can be configured to notify for specific events, from a new request to stock running low, and optionally filtered by corporation.',
 
-    'faq_8_q' => 'What\'s the difference between Approved and Fulfilled?',
-    'faq_8_a' => '<ul><li><strong>Approved:</strong> Manager has accepted the request and will provide it</li><li><strong>Fulfilled:</strong> Blueprint has been physically provided (contracted, placed in hangar, etc.)</li></ul>This two-step process helps track outstanding commitments versus completed deliveries.',
+    'faq_8_q' => 'What\'s the difference between Approved and Delivered?',
+    'faq_8_a' => '<ul><li><strong>Approved:</strong> A manager accepted the request and will get the copies ready</li><li><strong>Delivered:</strong> The contract was accepted, or a manager marked the request delivered</li></ul>In between, the request shows whether copies are being made, are ready, or are waiting for you in a contract.',
 
-    'faq_9_q' => 'Can members delete their requests?',
-    'faq_9_a' => 'Members can delete their own requests that are <strong>Pending</strong> or <strong>Rejected</strong>. Once a request is Approved or Fulfilled, it becomes part of the permanent record and cannot be deleted.',
+    'faq_9_q' => 'Can I cancel a request?',
+    'faq_9_a' => 'Yes, until its contract is out. Open it under <strong>Requests</strong> and cancel it. The copies set aside for it are free again. Requests from before 3.0 can be deleted while they\'re pending or rejected.',
 
     'faq_10_q' => 'How far back does the statistics data go?',
-    'faq_10_a' => 'All request data is kept indefinitely in the database. The time series graphs show data for the selected period (7, 30, or 90 days), but the underlying data is never deleted. This allows for long-term trend analysis.',
+    'faq_10_a' => 'To the first request. Nothing is deleted with time, so <strong>All Time</strong> covers everything. The other periods show the last 7, 30 or 90 days.',
 
     'faq_11_q' => 'Does this plugin handle BPOs or just BPCs?',
     'faq_11_a' => 'Both. Copies show from the hangar divisions picked in Settings and from configured containers. Originals only show from configured containers, so picking a division never puts your BPOs on display.',
 
-    'faq_12_q' => 'Can I export statistics or request data?',
-    'faq_12_a' => 'Currently there\'s no built-in export function. However, all data is stored in standard database tables and can be queried directly if needed. Export functionality may be added in a future version.',
+    'faq_12_q' => 'Can I export the stock list?',
+    'faq_12_a' => 'Yes. <strong>Stock</strong> exports to CSV, as filtered, and so does its list of missing originals. Requests and statistics have no export.',
 
     'faq_13_q' => 'Can another corporation see our blueprint library?',
     'faq_13_a' => 'Only if you let them. Every library is private to its own corporation by default. To share one, go to <strong>Settings → Library Sharing</strong>, pick the corporation, and choose who may see it: specific corporations, your whole alliance, or everyone who can access the plugin. Sharing covers viewing and requesting only. Your managers keep sole control of approving, rejecting and fulfilling requests, and of the statistics. If someone in another corporation sees an empty library or a "no blueprints configured" message, that library simply has not been shared with them yet.',
@@ -575,7 +557,7 @@ return [
             '<strong>Managers</strong> named on a programme handle its requests, prices and minimums. They only need the View permission.',
             '<strong>Viewers</strong> see its requests and stock and change nothing.',
             'Name an account or a whole SeAT role. Only people with the Admin permission can name others.',
-            'The global <strong>Manage Requests</strong> permission still works, for the corporations its holder is in.',
+            'The global <strong>Manage Blueprint Requests</strong> permission still works, for the corporations its holder is in.',
         ],
     ],
 

@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::help.help_documentation'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=9">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
 <style>
     /* "What's new" — green-accented, list form. Scoped + !important so a
        custom SeAT theme can't wash out the green or the text contrast. */
@@ -38,59 +38,44 @@
                     <input type="text" id="helpSearch" placeholder="{{ trans('blueprint-manager::help.search_placeholder') }}">
                     <i class="fas fa-search"></i>
                 </div>
+                {{-- Who gets which page and card is in Services\HelpPages. --}}
+                @php
+                    $new = '<span class="badge badge-success">NEW</span>';
+                    $menu = [
+                        'overview' => ['fa-home', trans('blueprint-manager::help.overview'), ''],
+                        'getting-started' => ['fa-rocket', trans('blueprint-manager::help.getting_started'), ''],
+                        'features' => ['fa-star', trans('blueprint-manager::help.features'), ''],
+                        'plugins' => ['fa-puzzle-piece', 'Plugins & Ecosystem', ''],
+                        'library' => ['fa-book', trans('blueprint-manager::help.library'), ''],
+                        'requests' => ['fa-paper-plane', trans('blueprint-manager::help.requests'), ''],
+                        'programmes' => ['fa-tags', trans('blueprint-manager::help.programmes_help.title'), $new],
+                        'stock' => ['fa-boxes', trans('blueprint-manager::help.stock_help.title'), $new],
+                        'statistics' => ['fa-chart-line', trans('blueprint-manager::help.statistics'), ''],
+                        'settings' => ['fa-cog', trans('blueprint-manager::help.settings'), ''],
+                        'permissions' => ['fa-shield-alt', trans('blueprint-manager::help.permissions'), ''],
+                        'faq' => ['fa-question-circle', trans('blueprint-manager::help.faq'), ''],
+                        'troubleshooting' => ['fa-wrench', trans('blueprint-manager::help.troubleshooting'), ''],
+                        'diagnostics' => ['fa-stethoscope', trans('blueprint-manager::help.diagnostics_title'), ''],
+                    ];
+                @endphp
                 <ul class="nav nav-pills flex-column help-nav">
+                    @foreach($menu as $page => [$icon, $label, $badge])
+                    @continue(!$help->hasPage($page))
                     <li class="nav-item">
-                        <a href="#" class="nav-link active" data-section="overview"><i class="fas fa-home"></i> {{ trans('blueprint-manager::help.overview') }}</a>
+                        <a href="#{{ $page }}" class="nav-link {{ $page === 'overview' ? 'active' : '' }}" data-section="{{ $page }}"><i class="fas {{ $icon }}"></i> {{ $label }} {!! $badge !!}</a>
                     </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="getting-started"><i class="fas fa-rocket"></i> {{ trans('blueprint-manager::help.getting_started') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="features"><i class="fas fa-star"></i> {{ trans('blueprint-manager::help.features') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="plugins"><i class="fas fa-puzzle-piece"></i> Plugins &amp; Ecosystem</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="library"><i class="fas fa-book"></i> {{ trans('blueprint-manager::help.library') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="requests"><i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::help.requests') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="programmes"><i class="fas fa-tags"></i> {{ trans('blueprint-manager::help.programmes_help.title') }} <span class="badge badge-success">NEW</span></a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="stock"><i class="fas fa-boxes"></i> {{ trans('blueprint-manager::help.stock_help.title') }} <span class="badge badge-success">NEW</span></a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="statistics"><i class="fas fa-chart-line"></i> {{ trans('blueprint-manager::help.statistics') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="settings"><i class="fas fa-cog"></i> {{ trans('blueprint-manager::help.settings') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="permissions"><i class="fas fa-shield-alt"></i> {{ trans('blueprint-manager::help.permissions') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="faq"><i class="fas fa-question-circle"></i> {{ trans('blueprint-manager::help.faq') }}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="troubleshooting"><i class="fas fa-wrench"></i> {{ trans('blueprint-manager::help.troubleshooting') }}</a>
-                    </li>
-                    @can('global.superuser')
-                    <li class="nav-item">
-                        <a href="#" class="nav-link" data-section="diagnostics"><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_title') }}</a>
-                    </li>
-                    @endcan
+                    @endforeach
                 </ul>
             </div>
         </div>
     </div>
     
     <div class="help-content">
+        <p id="helpNothing" class="text-muted" style="display: none;">{{ trans('blueprint-manager::help.search_nothing') }}</p>
+
         {{-- Overview --}}
         <div id="overview" class="help-section active">
+            @if($help->shows('overview.about'))
             <div class="plugin-info">
                 <h3 style="color: #17a2b8; margin-bottom: 15px;"><i class="fas fa-info-circle"></i> {{ trans('blueprint-manager::help.plugin_info_title') }}</h3>
                 <div class="info-row"><strong>{{ trans('blueprint-manager::help.version') }}:</strong> <img src="https://img.shields.io/packagist/v/mattfalahe/blueprint-manager?label=release&color=667eea" alt="Latest release" style="vertical-align: middle;"> <img src="https://img.shields.io/badge/SeAT-5.x-blue" alt="SeAT" style="vertical-align: middle;"></div>
@@ -117,7 +102,9 @@
             </div>
 
             @include('blueprint-manager::help.partials.partner-card')
+            @endif
 
+            @if($help->shows('overview.version'))
             {{-- Version Status — installed vs latest on Packagist. VersionChecker
                  handles caching, fallbacks, dev-branch awareness; the badge
                  colour/label keys off the resolved status. --}}
@@ -183,7 +170,9 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     Checked against Packagist, cached for 6 hours. Informational only; the plugin never blocks on it.
                 </small>
             </div>
+            @endif
 
+            @if($help->shows('overview.welcome'))
             <div class="help-card">
                 <h3><i class="fas fa-rocket"></i> {{ trans('blueprint-manager::help.welcome_title') }}</h3>
                 <p class="lead">{{ trans('blueprint-manager::help.welcome_desc') }}</p>
@@ -195,10 +184,14 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p>Blueprint Manager 3.0 takes a blueprint copy from the shelf to the member who asked for it.</p>
                 <ul class="whats-new-list">
                     <li><i class="fas fa-check-circle"></i> <strong>The library shows what you can have.</strong> Browse your own shelves or EVE's blueprint tree, and see which copies are free right now.</li>
+                    @if($help->isFor('member'))
                     <li><i class="fas fa-check-circle"></i> <strong>Ask for everything at once.</strong> Put copies in a basket and send it as one request. They're held for you while you choose.</li>
                     <li><i class="fas fa-check-circle"></i> <strong>Know the price first.</strong> A corporation can run a programme with its own prices, managers and delivery places. Without one, the price is on request.</li>
                     <li><i class="fas fa-check-circle"></i> <strong>Requests keep themselves up to date.</strong> Copy jobs and contracts are matched to the request, and it's marked delivered when the contract is accepted.</li>
+                    @endif
+                    @if($help->isFor('viewer'))
                     <li><i class="fas fa-check-circle"></i> <strong>See what's running out.</strong> The Stock page shows what's free, set aside and being made, and can warn you when a blueprint runs low.</li>
+                    @endif
                 </ul>
             </div>
 
@@ -217,13 +210,23 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h3><i class="fas fa-star"></i> {{ trans('blueprint-manager::help.core_features') }}</h3>
                 <div class="feature-grid">
                     <div class="feature-item"><i class="fas fa-book"></i><h5>{{ trans('blueprint-manager::help.feature_library_title') }}</h5><p>{{ trans('blueprint-manager::help.feature_library_desc') }}</p></div>
+                    @if($help->isFor('member'))
                     <div class="feature-item"><i class="fas fa-paper-plane"></i><h5>{{ trans('blueprint-manager::help.feature_requests_title') }}</h5><p>{{ trans('blueprint-manager::help.feature_requests_desc') }}</p></div>
+                    @endif
+                    @if($help->isFor('admin'))
                     <div class="feature-item"><i class="fas fa-bell"></i><h5>{{ trans('blueprint-manager::help.feature_notifications_title') }}</h5><p>{{ trans('blueprint-manager::help.feature_notifications_desc') }}</p></div>
+                    @endif
+                    @if($help->isFor('handler'))
                     <div class="feature-item"><i class="fas fa-chart-line"></i><h5>{{ trans('blueprint-manager::help.feature_statistics_title') }}</h5><p>{{ trans('blueprint-manager::help.feature_statistics_desc') }}</p></div>
+                    @endif
                     <div class="feature-item"><i class="fas fa-sync-alt"></i><h5>{{ trans('blueprint-manager::help.feature_autosync_title') }}</h5><p>{{ trans('blueprint-manager::help.feature_autosync_desc') }}</p></div>
+                    @if($help->isFor('admin'))
                     <div class="feature-item"><i class="fas fa-shield-alt"></i><h5>{{ trans('blueprint-manager::help.feature_permissions_title') }}</h5><p>{{ trans('blueprint-manager::help.feature_permissions_desc') }}</p></div>
+                    @endif
                 </div>
             </div>
+            @endif
+            @if($help->shows('overview.quick-start'))
             <div class="help-card">
                 <h3><i class="fas fa-book-open"></i> {{ trans('blueprint-manager::help.quick_start_title') }}</h3>
                 <ol>
@@ -235,21 +238,34 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ol>
                 <div class="info-box"><i class="fas fa-info-circle"></i><strong>{{ trans('blueprint-manager::help.quick_start_note') }}:</strong> {{ trans('blueprint-manager::help.quick_start_note_desc') }}</div>
             </div>
+            @endif
+            @if($help->shows('overview.links'))
             <div class="help-card">
                 <h3><i class="fas fa-external-link-alt"></i> {{ trans('blueprint-manager::help.quick_links') }}</h3>
                 <div class="quick-links">
                     <a href="{{ route('blueprint-manager.library') }}" class="quick-link"><i class="fas fa-book"></i> {{ trans('blueprint-manager::help.view_library') }}</a>
+                    {{-- The same checks as the pages themselves: a link never leads to a refusal. --}}
+                    @if($help->isFor('member'))
                     <a href="{{ route('blueprint-manager.requests') }}" class="quick-link"><i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::help.view_requests') }}</a>
+                    @endif
+                    @can('blueprint-manager.stock')
+                    <a href="{{ route('blueprint-manager.stock') }}" class="quick-link"><i class="fas fa-boxes"></i> {{ trans('blueprint-manager::help.stock_help.title') }}</a>
+                    @endcan
+                    @can('blueprint-manager.handle')
                     <a href="{{ route('blueprint-manager.statistics') }}" class="quick-link"><i class="fas fa-chart-line"></i> {{ trans('blueprint-manager::help.view_statistics') }}</a>
+                    @endcan
                     @can('global.superuser')
                     <a href="{{ route('blueprint-manager.diagnostic') }}" class="quick-link"><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_open') }}</a>
                     @endcan
                 </div>
             </div>
+            @endif
         </div>
 
         {{-- Getting Started --}}
+        @if($help->hasPage('getting-started'))
         <div id="getting-started" class="help-section">
+            @if($help->shows('getting-started.setup'))
             <div class="help-card">
                 <h3><i class="fas fa-rocket"></i> {{ trans('blueprint-manager::help.getting_started_intro') }}</h3>
                 <p>{{ trans('blueprint-manager::help.getting_started_intro_desc') }}</p>
@@ -290,12 +306,28 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.first_steps_step4') !!}<p>{{ trans('blueprint-manager::help.first_steps_step4_desc') }}</p></li>
                 </ol>
             </div>
+            @endif
+            @if($help->shows('getting-started.handling'))
+            <div class="help-card">
+                <h3><i class="fas fa-user-shield"></i> {{ trans('blueprint-manager::help.handling_start.title') }}</h3>
+                <p>{{ trans('blueprint-manager::help.handling_start.intro') }}</p>
+                <ol>
+                    @foreach(trans('blueprint-manager::help.handling_start.steps') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ol>
+                <p>{!! trans('blueprint-manager::help.handling_start.more') !!}</p>
+            </div>
+            @endif
         </div>
+        @endif
 
         {{-- Features --}}
+        @if($help->shows('features.list'))
         <div id="features" class="help-section">
             <div class="help-card">
-                <h3><i class="fas fa-list-check"></i> {{ trans('blueprint-manager::help.features_complete') }}</h3>
+                <h3><i class="fas fa-tasks"></i> {{ trans('blueprint-manager::help.features_complete') }}</h3>
+                @if($help->isFor('admin'))
                 <h4>{{ trans('blueprint-manager::help.blueprint_organization') }}</h4>
                 <ul>
                     <li>{!! trans('blueprint-manager::help.feat_org_1') !!}</li>
@@ -304,6 +336,8 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_org_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_org_5') !!}</li>
                 </ul>
+                @endif
+                @if($help->isFor('member'))
                 <h4>{{ trans('blueprint-manager::help.request_management') }}</h4>
                 <ul>
                     <li>{!! trans('blueprint-manager::help.feat_req_1') !!}</li>
@@ -312,6 +346,8 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_req_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_req_5') !!}</li>
                 </ul>
+                @endif
+                @if($help->isFor('admin'))
                 <h4>{{ trans('blueprint-manager::help.notifications_features') }}</h4>
                 <ul>
                     <li>{!! trans('blueprint-manager::help.feat_notif_1') !!}</li>
@@ -320,6 +356,8 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_notif_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_notif_5') !!}</li>
                 </ul>
+                @endif
+                @if($help->isFor('handler'))
                 <h4>{{ trans('blueprint-manager::help.statistics_analytics') }}</h4>
                 <ul>
                     <li>{!! trans('blueprint-manager::help.feat_stats_1') !!}</li>
@@ -328,24 +366,34 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_stats_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_stats_5') !!}</li>
                 </ul>
+                @endif
                 <h4>{{ trans('blueprint-manager::help.search_filtering') }}</h4>
                 <ul>
                     <li>{!! trans('blueprint-manager::help.feat_search_1') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_search_2') !!}</li>
+                    @if($help->isFor('viewer'))
                     <li>{!! trans('blueprint-manager::help.feat_search_3') !!}</li>
+                    @endif
                     <li>{!! trans('blueprint-manager::help.feat_search_4') !!}</li>
                 </ul>
+                @if($help->isFor('admin'))
                 @include('blueprint-manager::help.partials.ecosystem-features')
+                @endif
             </div>
         </div>
+        @endif
 
         {{-- Plugins & Ecosystem --}}
+        @if($help->shows('plugins.list'))
         <div id="plugins" class="help-section">
             @include('blueprint-manager::help.partials.ecosystem-plugins')
         </div>
+        @endif
 
         {{-- Blueprint Library --}}
+        @if($help->hasPage('library'))
         <div id="library" class="help-section">
+            @if($help->shows('library.guide'))
             <div class="help-card">
                 <h3><i class="fas fa-book"></i> {{ trans('blueprint-manager::help.library_guide') }}</h3>
                 <h4>{{ trans('blueprint-manager::help.library_overview') }}</h4>
@@ -375,8 +423,10 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ul>
                 <div class="info-box"><i class="fas fa-sync-alt"></i><strong>{{ trans('blueprint-manager::help.auto_update') }}:</strong> {{ trans('blueprint-manager::help.auto_update_desc') }}</div>
             </div>
+            @endif
+            @if($help->shows('library.organizing'))
             <div class="help-card">
-                <h3><i class="fas fa-folder-tree"></i> {{ trans('blueprint-manager::help.organizing_library') }}</h3>
+                <h3><i class="fas fa-sitemap"></i> {{ trans('blueprint-manager::help.organizing_library') }}</h3>
                 <h4>{{ trans('blueprint-manager::help.container_naming') }}</h4>
                 <p>{{ trans('blueprint-manager::help.container_naming_desc') }}</p>
                 <div class="success-box">
@@ -396,10 +446,14 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ul>
                 <div class="warning-box"><i class="fas fa-exclamation-triangle"></i><strong>{{ trans('blueprint-manager::help.pattern_priority') }}:</strong> {{ trans('blueprint-manager::help.pattern_priority_desc') }}</div>
             </div>
+            @endif
         </div>
+        @endif
 
         {{-- Request System --}}
+        @if($help->hasPage('requests'))
         <div id="requests" class="help-section">
+            @if($help->shows('requests.asking'))
             <div class="help-card">
                 <h3><i class="fas fa-shopping-basket"></i> {{ trans('blueprint-manager::help.orders.member_title') }}</h3>
                 <ol>
@@ -420,6 +474,8 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     @endforeach
                 </ul>
             </div>
+            @endif
+            @if($help->shows('requests.handling'))
             <div class="help-card">
                 <h3><i class="fas fa-user-shield"></i> {{ trans('blueprint-manager::help.orders.manager_title') }}</h3>
                 <ol>
@@ -436,6 +492,8 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h4>{{ trans('blueprint-manager::help.orders.old_title') }}</h4>
                 <p>{{ trans('blueprint-manager::help.orders.old') }}</p>
             </div>
+            @endif
+            @if($help->shows('requests.notifications'))
             <div class="help-card">
                 <h3><i class="fas fa-bell"></i> {{ trans('blueprint-manager::help.orders.notify_title') }}</h3>
                 <ul>
@@ -444,10 +502,14 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     @endforeach
                 </ul>
             </div>
+            @endif
         </div>
+        @endif
 
         {{-- Programmes --}}
+        @if($help->hasPage('programmes'))
         <div id="programmes" class="help-section">
+            @if($help->shows('programmes.setup'))
             <div class="help-card">
                 <h3><i class="fas fa-tags"></i> {{ trans('blueprint-manager::help.programmes_help.title') }}</h3>
                 <p>{{ trans('blueprint-manager::help.programmes_help.intro') }}</p>
@@ -456,22 +518,33 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! $line !!}</li>
                     @endforeach
                 </ol>
-                <h4>{{ trans('blueprint-manager::help.programmes_help.price_title') }}</h4>
+            </div>
+            @endif
+            @if($help->shows('programmes.prices'))
+            <div class="help-card">
+                <h3><i class="fas fa-calculator"></i> {{ trans('blueprint-manager::help.programmes_help.price_title') }}</h3>
                 <ul>
                     @foreach(trans('blueprint-manager::help.programmes_help.price') as $line)
                     <li>{!! $line !!}</li>
                     @endforeach
                 </ul>
-                <h4>{{ trans('blueprint-manager::help.programmes_help.people_title') }}</h4>
+            </div>
+            @endif
+            @if($help->shows('programmes.people'))
+            <div class="help-card">
+                <h3><i class="fas fa-users-cog"></i> {{ trans('blueprint-manager::help.programmes_help.people_title') }}</h3>
                 <ul>
                     @foreach(trans('blueprint-manager::help.programmes_help.people') as $line)
                     <li>{!! $line !!}</li>
                     @endforeach
                 </ul>
             </div>
+            @endif
         </div>
+        @endif
 
         {{-- Stock --}}
+        @if($help->shows('stock.guide'))
         <div id="stock" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-boxes"></i> {{ trans('blueprint-manager::help.stock_help.title') }}</h3>
@@ -488,53 +561,26 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ul>
             </div>
         </div>
+        @endif
 
         {{-- Statistics --}}
+        @if($help->shows('statistics.guide'))
         <div id="statistics" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-chart-line"></i> {{ trans('blueprint-manager::help.statistics_analytics_title') }}</h3>
-                <h4>{{ trans('blueprint-manager::help.overall_statistics') }}</h4>
-                <p>{{ trans('blueprint-manager::help.overall_stats_desc') }}</p>
+                <p>{{ trans('blueprint-manager::help.statistics_help.intro') }}</p>
                 <ul>
-                    <li>{!! trans('blueprint-manager::help.stat_1') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.stat_2') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.stat_3') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.stat_4') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.stat_5') !!}</li>
-                </ul>
-                <h4>{{ trans('blueprint-manager::help.time_series_graphs') }}</h4>
-                <p>{{ trans('blueprint-manager::help.time_series_desc') }}</p>
-                <ul>
-                    <li>{!! trans('blueprint-manager::help.time_7days') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.time_30days') !!}</li>
-                    <li>{!! trans('blueprint-manager::help.time_90days') !!}</li>
-                </ul>
-                <h4>{{ trans('blueprint-manager::help.character_statistics') }}</h4>
-                <p>{{ trans('blueprint-manager::help.char_stats_desc') }}</p>
-                <ul>
-                    <li>{{ trans('blueprint-manager::help.char_stat_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.char_stat_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.char_stat_3') }}</li>
-                </ul>
-                <h4>{{ trans('blueprint-manager::help.blueprint_popularity') }}</h4>
-                <p>{{ trans('blueprint-manager::help.bp_popularity_desc') }}</p>
-                <ul>
-                    <li>{{ trans('blueprint-manager::help.bp_pop_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.bp_pop_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.bp_pop_3') }}</li>
-                </ul>
-                <h4>{{ trans('blueprint-manager::help.corporation_comparison') }}</h4>
-                <p>{{ trans('blueprint-manager::help.corp_comp_desc') }}</p>
-                <ul>
-                    <li>{{ trans('blueprint-manager::help.corp_comp_1') }}</li>
-                    <li>{{ trans('blueprint-manager::help.corp_comp_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.corp_comp_3') }}</li>
+                    @foreach(trans('blueprint-manager::help.statistics_help.lines') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
                 </ul>
                 <div class="info-box"><i class="fas fa-chart-bar"></i><strong>{{ trans('blueprint-manager::help.use_cases') }}:</strong> {{ trans('blueprint-manager::help.use_cases_desc') }}</div>
             </div>
         </div>
+        @endif
 
         {{-- Settings --}}
+        @if($help->shows('settings.guide'))
         <div id="settings" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-cog"></i> {{ trans('blueprint-manager::help.settings_configuration') }}</h3>
@@ -542,9 +588,9 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p>{{ trans('blueprint-manager::help.container_config_desc') }}</p>
                 <h5>{{ trans('blueprint-manager::help.adding_pattern') }}</h5>
                 <ol>
-                    <li>{{ trans('blueprint-manager::help.add_pattern_1') }}</li>
+                    <li>{!! trans('blueprint-manager::help.add_pattern_1') !!}</li>
                     <li>{!! trans('blueprint-manager::help.add_pattern_2') !!}</li>
-                    <li>{{ trans('blueprint-manager::help.add_pattern_3') }}</li>
+                    <li>{!! trans('blueprint-manager::help.add_pattern_3') !!}</li>
                     <li>{{ trans('blueprint-manager::help.add_pattern_4') }}</li>
                     <li>{{ trans('blueprint-manager::help.add_pattern_5') }}</li>
                     <li>{{ trans('blueprint-manager::help.add_pattern_6') }}</li>
@@ -554,7 +600,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <ol>
                     <li>{{ trans('blueprint-manager::help.detect_1') }}</li>
                     <li>{{ trans('blueprint-manager::help.detect_2') }}</li>
-                    <li>{{ trans('blueprint-manager::help.detect_3') }}</li>
+                    <li>{!! trans('blueprint-manager::help.detect_3') !!}</li>
                     <li>{{ trans('blueprint-manager::help.detect_4') }}</li>
                     <li>{{ trans('blueprint-manager::help.detect_5') }}</li>
                 </ol>
@@ -599,8 +645,10 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <div class="warning-box"><i class="fas fa-exclamation-triangle"></i><strong>{{ trans('blueprint-manager::help.sharing_boundary') }}:</strong> {{ trans('blueprint-manager::help.sharing_boundary_desc') }}</div>
             </div>
         </div>
+        @endif
 
         {{-- Permissions --}}
+        @if($help->shows('permissions.guide'))
         <div id="permissions" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-shield-alt"></i> {{ trans('blueprint-manager::help.permission_system') }}</h3>
@@ -661,29 +709,35 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     </div>
                 </div>
                 <div class="info-box" style="margin-top: 20px;"><i class="fas fa-user-cog"></i><strong>{{ trans('blueprint-manager::help.configuration_note') }}:</strong> {{ trans('blueprint-manager::help.configuration_desc') }}</div>
+                <div class="info-box"><i class="fas fa-eye-slash"></i><strong>{{ trans('blueprint-manager::help.help_by_role') }}:</strong> {{ trans('blueprint-manager::help.help_by_role_desc') }}</div>
             </div>
         </div>
+        @endif
 
         {{-- FAQ --}}
+        @if($help->shows('faq.list'))
         <div id="faq" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-question-circle"></i> {{ trans('blueprint-manager::help.faq_title') }}</h3>
-                @foreach(range(1, 13) as $i)
+                @foreach($help->questions() as $i)
+                {{-- The setup answer is no use to someone who can't open Settings. --}}
+                @php $answer = $i === 2 && !$help->isFor('admin') ? 'faq_2_a_member' : 'faq_' . $i . '_a'; @endphp
                 <div class="faq-item">
                     <div class="faq-question">
                         <span>{{ trans('blueprint-manager::help.faq_'.$i.'_q') }}</span>
                         <i class="fas fa-chevron-down"></i>
                     </div>
                     <div class="faq-answer">
-                        <p>{!! trans('blueprint-manager::help.faq_'.$i.'_a') !!}</p>
+                        <p>{!! trans('blueprint-manager::help.' . $answer) !!}</p>
                     </div>
                 </div>
                 @endforeach
             </div>
         </div>
+        @endif
 
-        {{-- Left out of the page for everyone else, so the search can't find it either. --}}
-        @can('global.superuser')
+        {{-- Diagnostics --}}
+        @if($help->shows('diagnostics.guide'))
         <div id="diagnostics" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-stethoscope"></i> {{ trans('blueprint-manager::help.diagnostics_title') }}</h3>
@@ -700,9 +754,10 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ul>
             </div>
         </div>
-        @endcan
+        @endif
 
         {{-- Troubleshooting --}}
+        @if($help->shows('troubleshooting.guide'))
         <div id="troubleshooting" class="help-section">
             <div class="help-card">
                 <h3><i class="fas fa-wrench"></i> {{ trans('blueprint-manager::help.troubleshooting_guide') }}</h3>
@@ -791,6 +846,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ol>
             </div>
         </div>
+        @endif
     </div>
 </div>
 </div>
@@ -808,7 +864,12 @@ $(document).ready(function() {
         $('.help-section').removeClass('active');
         $('#'+section).addClass('active');
         $('.help-content').scrollTop(0);
+        // Picking a page ends a search.
+        $('#helpSearch').val('');
+        showAll();
     });
+    // A link can open a page, as long as the reader has it.
+    $('.help-nav .nav-link').filter(function() { return this.hash === location.hash; }).click();
     $('.help-section').on('click', 'a[data-goto]', function(e) {
         e.preventDefault();
         $('.help-nav .nav-link[data-section="' + $(this).data('goto') + '"]').click();
@@ -828,16 +889,26 @@ $(document).ready(function() {
     $('.faq-question').click(function() {
         $(this).closest('.faq-item').toggleClass('open');
     });
+    // Looks through every page the reader has, not only the open one.
+    function showAll() {
+        $('.help-content').removeClass('help-searching');
+        $('.help-card, .plugin-info').show();
+        $('#helpNothing').hide();
+    }
     $('#helpSearch').on('input', function() {
-        const search = $(this).val().toLowerCase();
-        if (search.length === 0) {
-            $('.help-card').show();
+        const search = $(this).val().trim().toLowerCase();
+        if (search.length < 2) {
+            showAll();
             return;
         }
-        $('.help-card').each(function() {
-            const text = $(this).text().toLowerCase();
-            $(this).toggle(text.includes(search));
+        $('.help-content').addClass('help-searching');
+        let found = 0;
+        $('.help-card, .plugin-info').each(function() {
+            const match = $(this).text().toLowerCase().includes(search);
+            $(this).toggle(match);
+            found += match ? 1 : 0;
         });
+        $('#helpNothing').toggle(found === 0);
     });
 });
 </script>

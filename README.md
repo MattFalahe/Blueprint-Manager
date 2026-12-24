@@ -45,12 +45,11 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Test Function**: Verify webhook configuration
 
 ### 📊 Statistics & Analytics
-- **Overall Metrics**: Total requests, approval rates, fulfillment rates, processing times
-- **Time Series Analysis**: Visualize trends over 7, 30, and 90 days
+- **Overall Metrics**: Requests and where they stand, copies delivered, ISK quoted and delivered, and the typical wait
+- **Filters**: One corporation or all of them, over 7, 30 or 90 days or all time
 - **Character Statistics**: Track most active requesters
 - **Blueprint Popularity**: Identify most-requested blueprints
-- **Corporation Comparison**: Compare activity across multiple corporations
-- **Interactive Charts**: Visual graphs for trend analysis
+- **Price Classes**: See which ones members ask for most
 
 ### ⚙️ Configuration & Settings
 - **Container Configuration**: Define patterns to organize blueprint library
@@ -60,11 +59,11 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Library Sharing**: Choose who can view and request from each corporation's library (private, specific corporations, alliance, or everyone)
 
 ### 🔐 Permission System
-- **View Library**: Browse available blueprints
-- **Create Requests**: Submit blueprint requests
-- **Manage Requests**: Handle requests, stock and statistics for the holder's own corporations
-- **Settings**: Containers, sharing, webhooks and programmes
-- **Named on a programme**: Managers and viewers of a single programme only need View Library
+- **View Blueprint Manager**: Browse available blueprints
+- **Request Blueprints**: Submit blueprint requests
+- **Manage Blueprint Requests**: Handle requests, stock and statistics for the holder's own corporations
+- **Admin**: Containers, sharing, webhooks and programmes
+- **Named on a programme**: Managers and viewers of a single programme only need View Blueprint Manager
 
 ## Installation
 
@@ -96,8 +95,8 @@ That's it! The plugin will automatically:
 
 3. **Configure Permissions**
    - Assign Blueprint Manager permissions to corporation roles in SeAT
-   - At minimum, members need "View Library" and "Create Requests"
-   - Managers need "Manage Requests" for processing
+   - At minimum, members need "View Blueprint Manager" and "Request Blueprints"
+   - Managers need "Manage Blueprint Requests" for processing
 
 ### Blueprint Library
 
@@ -131,12 +130,10 @@ Originals, free copies, copies set aside and copies being made for every bluepri
 
 ### Statistics
 
-Access comprehensive analytics:
-- Overall request metrics
-- Time series graphs showing trends
-- Character activity rankings
-- Most popular blueprints
-- Corporation comparisons
+For one corporation or all of them, over the period you pick:
+- Requests, copies delivered, ISK and the typical wait
+- The most active requesters, with their history
+- The most requested blueprints and price classes
 
 ## Data Synchronization
 
@@ -149,12 +146,7 @@ Blueprint Manager reads directly from SeAT's asset and blueprint tables, which s
 
 ## Help & Documentation
 
-Complete in-app help system available at `Blueprint Manager → Help`:
-- 10 major documentation sections
-- 12 FAQ entries
-- Troubleshooting guides
-- Configuration examples
-- Permission setup guides
+Help is in the plugin, at `Blueprint Manager → Help & Documentation`. Everyone reads only what concerns them: a member gets the library and requests, someone who handles requests also gets contracts, prices, stock and statistics, and the Admin permission adds setup, permissions and troubleshooting.
 
 ## Screenshots
 

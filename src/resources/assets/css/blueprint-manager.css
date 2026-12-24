@@ -2245,6 +2245,11 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     display: block;
 }
 
+/* While searching, every page is open, so a match anywhere shows. */
+.help-content.help-searching .help-section {
+    display: block;
+}
+
 .help-card {
     background: var(--bp-dark-card);
     border-radius: 10px;

@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::menu.statistics'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=9">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
 @endpush
 
 

@@ -3,6 +3,7 @@
 namespace BlueprintManager\Http\Controllers;
 
 use BlueprintManager\Services\Ecosystem\PluginStatus;
+use BlueprintManager\Services\HelpPages;
 use BlueprintManager\Services\VersionChecker;
 use Seat\Web\Http\Controllers\Controller;
 
@@ -22,6 +23,8 @@ class BlueprintHelpController extends Controller
 
         $ecosystem = PluginStatus::forHelp();
 
-        return view('blueprint-manager::help.index', compact('versionStatus', 'ecosystem'));
+        $help = new HelpPages(auth()->user());
+
+        return view('blueprint-manager::help.index', compact('versionStatus', 'ecosystem', 'help'));
     }
 }
