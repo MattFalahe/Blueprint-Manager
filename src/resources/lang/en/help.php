@@ -564,6 +564,7 @@ return [
             'Add the places you deliver to, with a fee per request.',
             'Under <strong>Private messages</strong>, tick what requesters should be told on Discord. It needs SeAT Connector and its bot. <span class="badge badge-success">NEW</span>',
             'Decide what can be ordered. By default that\'s only blueprints the library shows an original of, so members don\'t learn what else you own.',
+            'The list at the top shows every programme you can manage, whether it takes requests, and who runs it. <strong>Stop</strong> ends new requests: open ones carry on, everything is kept, and <strong>Start again</strong> brings it back. Only a programme nobody ever requested from can be removed. <span class="badge badge-success">NEW</span>',
         ],
         'price_title' => 'How a price is worked out',
         'price' => [

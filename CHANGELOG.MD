@@ -39,6 +39,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Prices.** Set price classes on EVE's blueprint tree, prices for single blueprints, and ME and TE percentages. Members see the price before they ask, and a sent request keeps it.
 - **Delivery places with a fee.**
 - **Managers and viewers per programme.** Name an account or a SeAT role. They need nothing more than the View permission.
+- **All programmes in one list**, with their state, managers and requests. Stop one and it keeps its settings and history until you start it again. One that never had a request can be removed.
 - **A programme is optional.** Without one, requests work and copies are free.
 
 ### 📦 Stock

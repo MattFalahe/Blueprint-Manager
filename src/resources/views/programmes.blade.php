@@ -19,24 +19,23 @@
     <div class="card card-dark">
         <div class="card-header library-header">
             <h3 class="card-title"><i class="fas fa-tags"></i> {{ trans('blueprint-manager::menu.programmes') }}</h3>
-            @if($programmes->isNotEmpty())
-            <div class="library-switcher">
-                <label for="programmePick">{{ trans('blueprint-manager::common.corporation') }}</label>
-                <select id="programmePick" class="form-control form-control-sm">
-                    @foreach($programmes as $programme)
-                    <option value="{{ $programme->id }}">{{ $programme->corporation->name ?? '#' . $programme->corporation_id }}</option>
-                    @endforeach
-                </select>
-                @if($isAdmin)
-                <button type="button" class="btn btn-sm btn-danger text-nowrap" id="programmeRemove"><i class="fas fa-trash"></i> {{ $t('remove') }}</button>
-                @endif
-            </div>
-            @endif
         </div>
         <div class="card-body">
             <p class="text-muted">{{ $t('intro') }}</p>
-            @if($programmes->isEmpty())
+            @if($list->isEmpty())
             <div class="info-banner"><i class="fas fa-info-circle"></i> {{ $t('none') }}</div>
+            @else
+            <div class="table-responsive mb-3">
+                <table class="table programme-list">
+                    <thead><tr>
+                        @foreach(['corporation', 'state', 'prices', 'managers', 'requests'] as $column)
+                        <th>{{ $t('list.' . $column) }}</th>
+                        @endforeach
+                        <th></th>
+                    </tr></thead>
+                    <tbody id="programmeList"></tbody>
+                </table>
+            </div>
             @endif
             @if($isAdmin && $without->isNotEmpty())
             <form class="programme-row" id="programmeAdd">
@@ -51,8 +50,9 @@
         </div>
     </div>
 
-    @if($programmes->isNotEmpty())
+    @if($list->isNotEmpty())
     <div id="programme" style="display: none;">
+    <h2 class="programme-name" id="programmeName"></h2>
     <div class="row">
         <div class="col-xl-6">
 
@@ -269,6 +269,7 @@ $(document).ready(function() {
         characters: '{{ route('blueprint-manager.programmes.search.characters') }}',
         blueprints: '{{ route('blueprint-manager.programmes.search.blueprints') }}'
     };
+    const list = @json($list);
     let programme = null;
     let editing = null;
 
@@ -308,6 +309,9 @@ $(document).ready(function() {
     function show(fresh) {
         programme = fresh;
         $('#programme').show();
+        $('#programmeName').text(programme.name);
+        Object.assign(list.find(row => row.id === programme.id), programme);
+        showList();
         $('#pEnabled').prop('checked', programme.enabled);
         $('#pCharges').prop('checked', programme.charges);
         $('#pFree').toggle(!programme.charges);
@@ -418,9 +422,41 @@ $(document).ready(function() {
     $('#programme').on('click', '.row-remove', function() {
         if (confirm(text.sure_remove)) change('DELETE', '/' + $(this).data('kind') + '/' + $(this).data('id'));
     });
-    $('#programmeRemove').on('click', function() {
-        if (!programme || !confirm(BP.fill(text.sure_programme, { name: $('#programmePick option:selected').text() }))) return;
-        BP.send('DELETE', base + '/' + programme.id).done(() => { window.location = base; }).fail(failed);
+
+    // Only a programme nobody ever used can go. The others stop, and start again.
+    function showList() {
+        const action = (row, kind, look, icon, label, title) => '<button type="button" class="btn btn-sm ' + look + '" data-act="' + kind + '"' + (title ? ' title="' + esc(title) + '"' : '') + '><i class="fas ' + icon + '"></i> ' + esc(label) + '</button>';
+        $('#programmeList').html(list.map(function(row) {
+            const actions = [];
+            if (!row.enabled) actions.push(action(row, 'start', 'btn-bp-primary', 'fa-play', text.start));
+            else if (row.requests) actions.push(action(row, 'stop', 'btn-bp-secondary', 'fa-power-off', text.stop, text.stop_help));
+            if (!row.requests && isAdmin) actions.push(action(row, 'remove', 'btn-danger', 'fa-trash', text.remove));
+
+            return '<tr data-id="' + row.id + '"' + (programme && programme.id === row.id ? ' class="programme-open"' : '') + '>'
+                + '<td><button type="button" class="btn btn-link p-0 text-left" data-act="open">' + esc(row.name) + '</button></td>'
+                + '<td><span class="stock-badge ' + (row.enabled ? 'stock-free' : 'stock-none') + '">' + esc(row.enabled ? text.taking : text.stopped) + '</span></td>'
+                + '<td>' + esc(row.charges ? text.charged : text.free) + '</td>'
+                + '<td>' + (row.managers.length ? esc(row.managers.join(', ')) : '<span class="text-muted">' + esc(text.only_admins) + '</span>') + '</td>'
+                + '<td>' + (row.requests ? esc(BP.fill(text.requests, { open: row.open, all: row.requests })) : '<span class="text-muted">' + esc(text.no_requests) + '</span>') + '</td>'
+                + '<td class="text-right text-nowrap">' + actions.join(' ') + '</td></tr>';
+        }).join(''));
+    }
+
+    $('#programmeList').on('click', 'tr', function(event) {
+        const row = list.find(item => item.id === $(this).data('id'));
+        const act = $(event.target).closest('[data-act]').data('act') || 'open';
+        if (act === 'open') return load(row.id);
+        if (act === 'remove' && !confirm(BP.fill(text.sure_programme, { name: row.name }))) return;
+
+        const url = base + '/' + row.id;
+        (act === 'remove' ? BP.send('DELETE', url) : BP.send('PUT', url, { enabled: act === 'start' })).done(function(response) {
+            if (response.removed) {
+                window.location = base;
+                return;
+            }
+            show(response.programme);
+            BP.toast('success', BP.fill(response.programme.enabled ? text.was_started : text.was_stopped, { name: row.name }));
+        }).fail(failed);
     });
 
     function sendLevels(levels) {
@@ -443,10 +479,9 @@ $(document).ready(function() {
     function load(id) {
         BP.send('GET', base + '/' + id).done(response => show(response.programme)).fail(failed);
     }
-    $('#programmePick').on('change', function() { load($(this).val()); });
-    const asked = new URLSearchParams(window.location.search).get('programme');
-    if (asked && $('#programmePick option[value="' + Number(asked) + '"]').length) $('#programmePick').val(asked);
-    load($('#programmePick').val());
+    const asked = Number(new URLSearchParams(window.location.search).get('programme'));
+    showList();
+    load((list.find(row => row.id === asked) || list.find(row => row.enabled) || list[0]).id);
 });
 </script>
 @endpush

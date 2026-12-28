@@ -3383,6 +3383,25 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     color: var(--bp-text-white);
 }
 
+.blueprint-manager-wrapper .programme-list tbody tr {
+    cursor: pointer;
+}
+
+.blueprint-manager-wrapper .programme-list td {
+    vertical-align: middle;
+}
+
+.blueprint-manager-wrapper .programme-list .programme-open {
+    background: rgba(102, 126, 234, 0.15);
+    box-shadow: inset 3px 0 0 #667eea;
+}
+
+.blueprint-manager-wrapper .programme-name {
+    margin: 0 0 1rem;
+    font-size: 1.35rem;
+    color: inherit;
+}
+
 .blueprint-manager-wrapper .programme-row {
     display: flex;
     flex-wrap: wrap;

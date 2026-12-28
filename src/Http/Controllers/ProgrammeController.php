@@ -52,7 +52,9 @@ class ProgrammeController extends Controller
 
         $branches = $this->branches();
 
-        return view('blueprint-manager::programmes', compact('programmes', 'without', 'branches', 'isAdmin'));
+        $list = $programmes->map(fn ($programme) => $programme->only(['id', 'enabled', 'charges']) + $this->overview($programme));
+
+        return view('blueprint-manager::programmes', compact('list', 'without', 'branches', 'isAdmin'));
     }
 
     public function store(Request $request)
@@ -64,12 +66,18 @@ class ProgrammeController extends Controller
         return response()->json(['success' => true, 'id' => $programme->id]);
     }
 
+    /**
+     * A programme anyone ever asked something of is only stopped. Its requests
+     * lean on it for prices, contracts and statistics, and it can start again.
+     */
     public function destroy(Programme $programme)
     {
         $this->adminOnly();
 
-        if (Order::where('programme_id', $programme->id)->where('stage', '<>', Order::BASKET)->exists()) {
-            throw Refused::because('programme_used', ['name' => $programme->corporation->name ?? '#' . $programme->corporation_id]);
+        if ($this->requests($programme)->exists()) {
+            $programme->update(['enabled' => false]);
+
+            return $this->whole($programme);
         }
 
         DB::transaction(function () use ($programme) {
@@ -80,7 +88,7 @@ class ProgrammeController extends Controller
             $programme->delete();
         });
 
-        return response()->json(['success' => true]);
+        return response()->json(['success' => true, 'removed' => true]);
     }
 
     public function show(Programme $programme)
@@ -333,6 +341,24 @@ class ProgrammeController extends Controller
             ->get(['invTypes.typeID as id', 'invTypes.typeName as text'])]);
     }
 
+    private function requests(Programme $programme)
+    {
+        return Order::where('programme_id', $programme->id)->where('stage', '<>', Order::BASKET);
+    }
+
+    /** What the list of programmes says about one, beside its switches. */
+    private function overview(Programme $programme): array
+    {
+        $named = collect($this->members->named($programme->id));
+
+        return [
+            'name' => $programme->corporation->name ?? '#' . $programme->corporation_id,
+            'requests' => $this->requests($programme)->count(),
+            'open' => $this->requests($programme)->whereIn('stage', Order::OPEN)->count(),
+            'managers' => $named->where('access', ProgrammeAccess::MANAGER)->where('missing', false)->pluck('name')->values()->all(),
+        ];
+    }
+
     private function whole(Programme $programme)
     {
         $prices = PriceList::forProgramme($programme, $this->tree->tree());
@@ -346,7 +372,7 @@ class ProgrammeController extends Controller
 
         return response()->json([
             'success' => true,
-            'programme' => $programme->only(['id', 'corporation_id', 'enabled', 'charges', 'contract_issuer', 'issuer_character_id', 'order_scope', 'hold_minutes', 'price_step', 'cheapest_percent', 'baseline_groups', 'dm_events']) + [
+            'programme' => $programme->only(['id', 'corporation_id', 'enabled', 'charges', 'contract_issuer', 'issuer_character_id', 'order_scope', 'hold_minutes', 'price_step', 'cheapest_percent', 'baseline_groups', 'dm_events']) + $this->overview($programme) + [
                 'discord' => app(DiscordMembers::class)->state(),
                 'issuer_name' => $programme->issuer_character_id
                     ? DB::table('character_infos')->where('character_id', $programme->issuer_character_id)->value('name')

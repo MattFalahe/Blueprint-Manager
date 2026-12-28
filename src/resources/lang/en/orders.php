@@ -18,7 +18,6 @@ return [
         'destination_gone' => 'That destination was removed. Pick another one.',
         'moved_on' => 'This request has moved on since you opened it. Refresh to see where it is.',
         'job_taken' => 'That copy job isn\'t available for this request any more.',
-        'programme_used' => 'The programme of :name has requests, so it can\'t be removed. Switch off "Take new requests" instead.',
     ],
 
     'done' => [

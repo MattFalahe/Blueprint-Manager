@@ -124,7 +124,7 @@ Access the library from the SeAT sidebar. The main page shows:
 
 ### Programmes & Prices
 
-One programme per corporation: who runs it, who the contracts come from, whether copies cost something, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, delivery places with their fees, and which private messages requesters get. Without a programme, requests still work and copies are free.
+One programme per corporation, all in one list where you can stop one and start it again with its history: who runs it, who the contracts come from, whether copies cost something, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, delivery places with their fees, and which private messages requesters get. Without a programme, requests still work and copies are free.
 
 ### Stock
 
