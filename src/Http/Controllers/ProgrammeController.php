@@ -69,7 +69,7 @@ class ProgrammeController extends Controller
         $this->adminOnly();
 
         if (Order::where('programme_id', $programme->id)->where('stage', '<>', Order::BASKET)->exists()) {
-            throw Refused::because('programme_used');
+            throw Refused::because('programme_used', ['name' => $programme->corporation->name ?? '#' . $programme->corporation_id]);
         }
 
         DB::transaction(function () use ($programme) {

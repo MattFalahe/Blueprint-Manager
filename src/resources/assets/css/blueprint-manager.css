@@ -3057,9 +3057,16 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
 
 @media (max-width: 576px) {
     .blueprint-manager-wrapper .library-switcher,
-    .blueprint-manager-wrapper .library-switcher select,
     .blueprint-manager-wrapper .library-modes {
         width: 100%;
+    }
+
+    .blueprint-manager-wrapper .library-switcher {
+        flex-wrap: wrap;
+    }
+
+    .blueprint-manager-wrapper .library-switcher select {
+        flex: 1;
     }
 
     .blueprint-manager-wrapper .library-tiles {

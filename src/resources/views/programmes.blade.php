@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=12">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=13">
 @endpush
 
 @section('full')
@@ -27,6 +27,9 @@
                     <option value="{{ $programme->id }}">{{ $programme->corporation->name ?? '#' . $programme->corporation_id }}</option>
                     @endforeach
                 </select>
+                @if($isAdmin)
+                <button type="button" class="btn btn-sm btn-danger text-nowrap" id="programmeRemove"><i class="fas fa-trash"></i> {{ $t('remove') }}</button>
+                @endif
             </div>
             @endif
         </div>
@@ -104,9 +107,6 @@
                         <small class="form-text text-muted">{{ $t('baseline_help') }}</small>
                     </div>
                     <button type="submit" class="btn btn-bp-primary"><i class="fas fa-save"></i> {{ trans('blueprint-manager::common.save') }}</button>
-                    @if($isAdmin)
-                    <button type="button" class="btn btn-link text-danger" id="programmeRemove">{{ $t('remove') }}</button>
-                    @endif
                 </form>
             </div>
 
@@ -419,7 +419,7 @@ $(document).ready(function() {
         if (confirm(text.sure_remove)) change('DELETE', '/' + $(this).data('kind') + '/' + $(this).data('id'));
     });
     $('#programmeRemove').on('click', function() {
-        if (!confirm(text.sure_programme)) return;
+        if (!programme || !confirm(BP.fill(text.sure_programme, { name: $('#programmePick option:selected').text() }))) return;
         BP.send('DELETE', base + '/' + programme.id).done(() => { window.location = base; }).fail(failed);
     });
 

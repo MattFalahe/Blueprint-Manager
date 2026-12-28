@@ -89,6 +89,6 @@ return [
         'pick_blueprint' => 'Search a blueprint',
         'pick_member' => 'Search an account or role',
         'sure_remove' => 'Remove this?',
-        'sure_programme' => 'Remove this programme with its prices and people?',
+        'sure_programme' => 'Remove the programme of :name, with its prices and people? This can\'t be undone.',
     ],
 ];
