@@ -637,8 +637,9 @@ $(document).ready(function() {
 
         const chosen = $('#basketDestination').val();
         $('#basketDestinationGroup').toggle(basket.destinations.length > 0);
-        $('#basketDestination').html('<option value="">' + escapeHtml(basketText.pick_up) + '</option>' + basket.destinations.map(place =>
-            '<option value="' + place.id + '">' + escapeHtml(place.name) + ' (' + escapeHtml(BP.isk(place.fee)) + ')</option>').join(''));
+        const pickup = basket.destinations.some(place => place.kind === 'pickup');
+        $('#basketDestination').html((pickup ? '' : '<option value="">' + escapeHtml(basketText.pick_up) + '</option>') + basket.destinations.map(place =>
+            '<option value="' + place.id + '">' + escapeHtml(BP.fill(basketText['at_' + place.kind], { place: place.name, fee: place.fee ? BP.isk(place.fee) : basketText.free })) + '</option>').join(''));
         if (basket.destinations.some(place => String(place.id) === chosen)) $('#basketDestination').val(chosen);
         total();
         tick();

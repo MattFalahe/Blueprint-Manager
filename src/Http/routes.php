@@ -187,6 +187,12 @@ Route::group([
         'middleware' => 'can:blueprint-manager.programmes',
     ]);
 
+    Route::get('/programmes/search/locations', [
+        'as' => 'blueprint-manager.programmes.search.locations',
+        'uses' => 'ProgrammeController@searchLocations',
+        'middleware' => 'can:blueprint-manager.programmes',
+    ]);
+
     Route::get('/programmes/search/blueprints', [
         'as' => 'blueprint-manager.programmes.search.blueprints',
         'uses' => 'ProgrammeController@searchBlueprints',

@@ -46,6 +46,7 @@ return [
         'sent' => 'Sent',
         'corporation' => 'Library',
         'destination' => 'Deliver to',
+        'pickup_at' => 'Pick up at',
         'pick_up' => 'Pick up in the hangar',
         'key' => 'Key',
         'notes' => 'Notes',

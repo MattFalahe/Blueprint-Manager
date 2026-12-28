@@ -209,7 +209,7 @@ $(document).ready(function() {
             + '<dl class="request-details">'
             + detail(text.sent, esc(BP.when(row.sent)))
             + detail(text.corporation, esc(row.corporation))
-            + detail(text.destination, row.priced ? esc(row.destination || text.pick_up) : '')
+            + detail(row.pickup || !row.destination ? text.pickup_at : text.destination, row.priced ? esc(row.destination || text.pick_up) : '')
             + detail(text.key, row.key ? '<code>' + esc(row.key) + '</code>' : '')
             + detail(text.notes, esc(row.notes))
             + detail(text.response, esc(row.response))

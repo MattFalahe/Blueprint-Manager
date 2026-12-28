@@ -28,7 +28,7 @@ class ContractTracker
     /** ESI can answer an asset sync with a list this old. */
     private const ASSET_CACHE_MINUTES = 60;
 
-    public function __construct(private OrderService $orders, private DiscordNotificationService $discord)
+    public function __construct(private OrderService $orders, private DiscordNotificationService $discord, private Locations $locations)
     {
     }
 
@@ -84,7 +84,7 @@ class ContractTracker
             ->where('title', 'like', '%bp-%')
             ->where('date_issued', '>=', $since)
             ->orderByDesc('date_issued')
-            ->get(['contract_id', 'issuer_id', 'assignee_id', 'status', 'title', 'price', 'date_issued', 'date_expired']);
+            ->get(['contract_id', 'issuer_id', 'assignee_id', 'status', 'title', 'price', 'date_issued', 'date_expired', 'start_location_id']);
     }
 
     private function follow(Order $order, Collection $contracts): void
@@ -164,6 +164,11 @@ class ContractTracker
 
         if ($order->total !== null && (float) $contract->price > $order->total) {
             $flags['price_above'] = ['asked' => (int) round($contract->price), 'quoted' => (int) round($order->total)];
+        }
+
+        $madeAt = (int) $contract->start_location_id;
+        if ($order->destination_location_id && $madeAt && $this->locations->isAt($madeAt, $order->destination_location_type, $order->destination_location_id) === false) {
+            $flags['wrong_place'] = ['made' => $this->locations->nameOf($madeAt) ?? '#' . $madeAt, 'wanted' => $order->destination_name];
         }
 
         $others = $standing->pluck('contract_id')->map(fn ($id) => (int) $id)->reject(fn ($id) => $id === (int) $contract->contract_id)->values()->all();

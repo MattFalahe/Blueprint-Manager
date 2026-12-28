@@ -3,6 +3,7 @@
 namespace BlueprintManager\Http\Controllers;
 
 use BlueprintManager\Exceptions\Refused;
+use BlueprintManager\Models\Destination;
 use BlueprintManager\Models\Order;
 use BlueprintManager\Models\PriceClass;
 use BlueprintManager\Models\Programme;
@@ -10,6 +11,7 @@ use BlueprintManager\Models\ProgrammeAccess;
 use BlueprintManager\Services\BlueprintAccessService;
 use BlueprintManager\Services\BlueprintTreeService;
 use BlueprintManager\Services\DiscordMembers;
+use BlueprintManager\Services\Locations;
 use BlueprintManager\Services\PriceList;
 use BlueprintManager\Services\ProgrammeMembers;
 use Illuminate\Http\Request;
@@ -253,12 +255,31 @@ class ProgrammeController extends Controller
     public function saveDestination(Request $request, Programme $programme, ?int $destinationId = null)
     {
         $this->allow('configurable', $programme->corporation_id);
-        $asked = $request->validate(['name' => 'required|string|max:255', 'fee' => 'required|' . self::MOST_ISK]) + ['updated_at' => now()];
-        $destinations = DB::table('blueprint_destinations');
+        $asked = $request->validate([
+            'kind' => ['sometimes', Rule::in([Destination::PICKUP, Destination::DELIVERY])],
+            'name' => 'required_without:location_id|nullable|string|max:255',
+            'fee' => 'nullable|' . self::MOST_ISK,
+            'location_type' => ['nullable', 'required_with:location_id', Rule::in(Locations::TYPES)],
+            'location_id' => 'nullable|required_with:location_type|integer|min:1',
+        ]);
+        $place = $destinationId === null
+            ? new Destination(['programme_id' => $programme->id])
+            : Destination::where('programme_id', $programme->id)->findOrFail($destinationId);
+        $kind = $asked['kind'] ?? $place->kind;
+        $found = isset($asked['location_id']) ? app(Locations::class)->name($asked['location_type'], (int) $asked['location_id']) : null;
 
-        $destinationId === null
-            ? $destinations->insert($asked + ['programme_id' => $programme->id, 'created_at' => now()])
-            : $destinations->where('programme_id', $programme->id)->where('id', $destinationId)->update($asked);
+        if (isset($asked['location_id']) && $found === null) {
+            throw Refused::because('no_such_place');
+        }
+
+        $place->fill([
+            'kind' => $kind,
+            'name' => mb_substr($found ?? trim($asked['name']), 0, 255),
+            // Picking up is free. What a place costs is the hauling.
+            'fee' => $kind === Destination::PICKUP ? 0 : (float) ($asked['fee'] ?? 0),
+            'location_type' => $found === null ? null : $asked['location_type'],
+            'location_id' => $found === null ? null : (int) $asked['location_id'],
+        ])->save();
 
         return $this->whole($programme);
     }
@@ -266,7 +287,7 @@ class ProgrammeController extends Controller
     public function deleteDestination(Programme $programme, int $destinationId)
     {
         $this->allow('configurable', $programme->corporation_id);
-        DB::table('blueprint_destinations')->where('programme_id', $programme->id)->where('id', $destinationId)->delete();
+        Destination::where('programme_id', $programme->id)->where('id', $destinationId)->delete();
 
         return $this->whole($programme);
     }
@@ -325,6 +346,14 @@ class ProgrammeController extends Controller
             ->orderBy('character_infos.name')
             ->limit(20)
             ->get(['character_infos.character_id as id', 'character_infos.name as text'])]);
+    }
+
+    public function searchLocations(Request $request, Locations $locations)
+    {
+        return response()->json(['results' => array_map(fn ($found) => [
+            'id' => $found['type'] . ':' . $found['id'],
+            'text' => $found['name'],
+        ], $locations->search((string) $request->get('q')))]);
     }
 
     public function searchBlueprints(Request $request)
@@ -390,8 +419,7 @@ class ProgrammeController extends Controller
                     ->all(),
                 'me' => $levels('me', PriceList::TOP_ME, 1),
                 'te' => $levels('te', PriceList::TOP_TE, 2),
-                'destinations' => DB::table('blueprint_destinations')->where('programme_id', $programme->id)->orderBy('name')->get(['id', 'name', 'fee'])
-                    ->map(fn ($row) => ['id' => (int) $row->id, 'name' => $row->name, 'fee' => (float) $row->fee])->all(),
+                'destinations' => Destination::ofProgramme($programme->id)->get()->map->shown()->all(),
                 'named' => $this->members->named($programme->id),
             ],
         ]);

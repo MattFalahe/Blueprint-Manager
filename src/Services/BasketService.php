@@ -5,6 +5,7 @@ namespace BlueprintManager\Services;
 use BlueprintManager\Exceptions\Refused;
 use BlueprintManager\Models\BasketLine;
 use BlueprintManager\Models\BlueprintRequest;
+use BlueprintManager\Models\Destination;
 use BlueprintManager\Models\Hold;
 use BlueprintManager\Models\Order;
 use BlueprintManager\Models\Programme;
@@ -135,15 +136,7 @@ class BasketService
     public function send(int $userId, int $corporationId, int $characterId, ?int $destinationId, ?string $notes): Order
     {
         $programme = $this->openProgramme($corporationId);
-        $destination = null;
-
-        if ($programme && $destinationId) {
-            $destination = DB::table('blueprint_destinations')->where('programme_id', $programme->id)->where('id', $destinationId)->first();
-
-            if (!$destination) {
-                throw Refused::because('destination_gone');
-            }
-        }
+        $destination = $this->destination($programme, $destinationId);
 
         $order = DB::transaction(function () use ($userId, $corporationId, $characterId, $programme, $destination, $notes) {
             $order = Order::where('basket_key', $this->key($userId, $corporationId))->lockForUpdate()->first();
@@ -193,6 +186,9 @@ class BasketService
                 'basket_key' => null,
                 'destination_id' => $destination->id ?? null,
                 'destination_name' => $destination->name ?? null,
+                'destination_kind' => $destination->kind ?? Destination::PICKUP,
+                'destination_location_type' => $destination->location_type ?? null,
+                'destination_location_id' => $destination->location_id ?? null,
                 'hauling_fee' => $hauling,
                 'total' => $total,
                 'notes' => $notes,
@@ -205,6 +201,22 @@ class BasketService
         $this->orders->announceSent($order);
 
         return $order;
+    }
+
+    /** Nothing picked means the first pickup place, or just the hangar where there is none. */
+    private function destination(?Programme $programme, ?int $destinationId): ?Destination
+    {
+        if ($programme === null) {
+            return null;
+        }
+
+        $places = Destination::ofProgramme($programme->id)->get();
+
+        if ($destinationId === null) {
+            return $places->firstWhere('kind', Destination::PICKUP);
+        }
+
+        return $places->firstWhere('id', $destinationId) ?? throw Refused::because('destination_gone');
     }
 
     /**
@@ -243,8 +255,7 @@ class BasketService
             'total' => $total,
             'expires' => $held->min('expires_at')?->getTimestamp(),
             'destinations' => $programme
-                ? DB::table('blueprint_destinations')->where('programme_id', $programme->id)->orderBy('name')->get(['id', 'name', 'fee'])
-                    ->map(fn ($row) => ['id' => (int) $row->id, 'name' => $row->name, 'fee' => (float) $row->fee])->all()
+                ? Destination::ofProgramme($programme->id)->get()->map->shown()->all()
                 : [],
         ];
     }

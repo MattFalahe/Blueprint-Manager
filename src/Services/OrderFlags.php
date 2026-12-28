@@ -32,6 +32,7 @@ class OrderFlags
                 case 'contract_failed':
                     $lines[] = $say($flag . '_' . (in_array($about['how'], ['expired', 'rejected', 'cancelled'], true) ? $about['how'] : 'other'));
                     break;
+                case 'wrong_place':
                 case 'still_in_hangar':
                     $lines[] = $say($flag, $about);
                     break;

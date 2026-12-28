@@ -5,6 +5,7 @@ namespace BlueprintManager\Services;
 use BlueprintManager\Models\WebhookConfig;
 use BlueprintManager\Models\BasketLine;
 use BlueprintManager\Models\BlueprintRequest;
+use BlueprintManager\Models\Destination;
 use BlueprintManager\Models\Order;
 use BlueprintManager\Models\Programme;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +43,7 @@ class DiscordNotificationService
             ];
 
             if ($order->destination_name) {
-                $fields[] = $this->field('Deliver to', $order->destination_name, true);
+                $fields[] = $this->placeField($order);
             }
             if ($action === 'created' && $order->notes) {
                 $fields[] = $this->field('Notes', $order->notes);
@@ -127,6 +128,11 @@ class DiscordNotificationService
             ), array_slice($findings, 0, 10)),
             'footer' => ['text' => 'Plugin health' . ($count > 10 ? ', ' . ($count - 10) . ' more not shown' : '')],
         ]) === 1;
+    }
+
+    public function placeField(Order $order): array
+    {
+        return $this->field($order->destination_kind === Destination::PICKUP ? 'Pick up at' : 'Deliver to', $order->destination_name, true);
     }
 
     public function field(string $name, string $value, bool $inline = false): array

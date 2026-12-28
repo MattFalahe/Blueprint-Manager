@@ -77,15 +77,15 @@ window.BlueprintManager = (function($) {
         return done ? Promise.resolve() : Promise.reject();
     }
 
-    function search($select, url, placeholder) {
-        $select.select2({
+    function search($select, url, placeholder, extra) {
+        $select.select2(Object.assign({
             theme: 'bootstrap-5',
             width: '100%',
             placeholder: placeholder,
             minimumInputLength: 2,
             dropdownParent: $select.closest('.bp-dropdown-holder'),
             ajax: { url: url, delay: 250, data: params => ({ q: params.term }) }
-        });
+        }, extra || {}));
     }
 
     return { esc, fill, isk, shortIsk, when, howLong, longestCopying, reason, send, toast, copy, search };

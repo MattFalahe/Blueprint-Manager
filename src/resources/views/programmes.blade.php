@@ -116,8 +116,12 @@
                     <p class="text-muted">{{ $t('destinations_help') }}</p>
                     <table class="table"><tbody id="destinationRows"></tbody></table>
                     <form class="programme-row" id="destinationForm">
-                        <input type="text" class="form-control" id="destinationName" maxlength="255" placeholder="{{ $t('destination_name') }}" aria-label="{{ $t('destination_name') }}" required>
-                        <input type="number" class="form-control" id="destinationFee" min="0" step="any" placeholder="{{ $t('destination_fee') }}" aria-label="{{ $t('destination_fee') }}" required>
+                        <select class="form-control" id="destinationKind" aria-label="{{ $t('destination_kind') }}">
+                            <option value="pickup">{{ $t('js.pickup') }}</option>
+                            <option value="delivery">{{ $t('js.delivery') }}</option>
+                        </select>
+                        <div class="bp-dropdown-holder programme-grow"><select id="destinationPlace" class="form-control" aria-label="{{ $t('js.pick_place') }}"></select></div>
+                        <input type="number" class="form-control" id="destinationFee" min="0" step="any" placeholder="{{ $t('destination_fee') }}" aria-label="{{ $t('destination_fee') }}" style="display: none;">
                         <button type="submit" class="btn btn-bp-secondary"><i class="fas fa-plus"></i> {{ $t('add_short') }}</button>
                     </form>
                 </div>
@@ -267,7 +271,8 @@ $(document).ready(function() {
     const searchUrls = {
         members: '{{ route('blueprint-manager.programmes.search.members') }}',
         characters: '{{ route('blueprint-manager.programmes.search.characters') }}',
-        blueprints: '{{ route('blueprint-manager.programmes.search.blueprints') }}'
+        blueprints: '{{ route('blueprint-manager.programmes.search.blueprints') }}',
+        locations: '{{ route('blueprint-manager.programmes.search.locations') }}'
     };
     const list = @json($list);
     let programme = null;
@@ -295,6 +300,9 @@ $(document).ready(function() {
     BP.search($('#pIssuerCharacter'), searchUrls.characters, text.pick_character);
     BP.search($('#priceType'), searchUrls.blueprints, text.pick_blueprint);
     if (isAdmin) BP.search($('#memberPick'), searchUrls.members, text.pick_member);
+    // A place SeAT doesn't know can still be typed in. Its contracts just aren't checked for where they were made.
+    BP.search($('#destinationPlace'), searchUrls.locations, text.pick_place, { tags: true });
+    $('#destinationKind').on('change', function() { $('#destinationFee').toggle(this.value === 'delivery'); });
 
     function change(method, path, data, done) {
         return BP.send(method, base + '/' + programme.id + path, data).done(function(response) {
@@ -340,7 +348,9 @@ $(document).ready(function() {
             + '<td class="text-right">' + esc(BP.fill(text.price_line, { copy: isk(item.per_copy), run: isk(item.per_run) })) + (item.max_runs ? '<div class="text-muted">' + esc(BP.fill(text.price_max, { max: item.max_runs })) + '</div>' : '') + '</td>'
             + '<td class="text-right">' + removeButton('prices', item.type_id) + '</td></tr>').join(''));
 
-        $('#destinationRows').html(programme.destinations.map(item => '<tr><td>' + esc(item.name) + '</td><td class="text-right">' + esc(BP.isk(item.fee)) + '</td><td class="text-right">' + removeButton('destinations', item.id) + '</td></tr>').join(''));
+        $('#destinationRows').html(programme.destinations.map(item => '<tr><td>' + esc(item.name) + '<div class="text-muted">' + esc(text[item.kind]) + (item.location_type ? '' : '. ' + esc(text.place_unknown)) + '</div></td>'
+            + '<td class="text-right text-nowrap">' + esc(item.fee ? BP.isk(item.fee) : text.free) + '</td><td class="text-right">' + removeButton('destinations', item.id) + '</td></tr>').join('')
+            || emptyRow(3, text.no_places));
 
         $('#memberRows').html(programme.named.map(item => '<tr><td><i class="fas ' + (item.subject_type === 'role' ? 'fa-users' : 'fa-user') + '"></i> ' + esc(item.name) + (item.missing ? ' <span class="text-muted">' + esc(text.member_missing) + '</span>' : '') + '</td>'
             + '<td>' + esc(text[item.access]) + '</td><td class="text-right">' + (isAdmin ? removeButton('members', item.id) : '') + '</td></tr>').join('')
@@ -410,7 +420,12 @@ $(document).ready(function() {
     });
     $('#destinationForm').on('submit', function(event) {
         event.preventDefault();
-        change('POST', '/destinations', { name: $('#destinationName').val().trim(), fee: number('#destinationFee') }, text.saved).done(() => this.reset());
+        const picked = String($('#destinationPlace').val() || '').trim(), known = picked.match(/^(station|structure|system):(\d+)$/);
+        if (!picked) return BP.toast('danger', text.pick_place);
+        change('POST', '/destinations', Object.assign(
+            { kind: $('#destinationKind').val(), fee: $('#destinationKind').val() === 'delivery' ? number('#destinationFee') : null },
+            known ? { location_type: known[1], location_id: Number(known[2]) } : { name: picked }
+        ), text.saved).done(() => { $('#destinationPlace').empty(); $('#destinationFee').val(''); });
     });
     $('#memberForm').on('submit', function(event) {
         event.preventDefault();

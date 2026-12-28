@@ -144,7 +144,7 @@ class RequesterMessages
             $fields[] = $this->discord->field('The contract asks', number_format($flags['price_above']['asked']) . ' ISK', true);
         }
         if ($order->destination_name && $event !== 'rejected') {
-            $fields[] = $this->discord->field('Deliver to', $order->destination_name, true);
+            $fields[] = $this->discord->placeField($order);
         }
         if ($notes) {
             $fields[] = $this->discord->field('Response', $notes);

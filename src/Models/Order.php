@@ -37,6 +37,7 @@ class Order extends Model
         'user_id' => 'integer',
         'character_id' => 'integer',
         'destination_id' => 'integer',
+        'destination_location_id' => 'integer',
         'hauling_fee' => 'float',
         'total' => 'float',
         'contract_id' => 'integer',

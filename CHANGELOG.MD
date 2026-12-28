@@ -24,7 +24,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ### 🛒 Baskets and requests
 
-- **Ask for several blueprints at once.** Add copies from the library to a basket and send it as one request, with one note and one place to deliver to. This replaces the New Request form.
+- **Ask for several blueprints at once.** Add copies from the library to a basket and send it as one request, with one note and one place to pick up or have it delivered. This replaces the New Request form.
 - **Copies are held while you shop.** What's in a basket can't be taken by someone else for 30 minutes, and what's in a sent request stays set aside until it's done.
 - **Add everything needed to build something.** Open a Rorqual blueprint, press one button, and all 19 component blueprints under it are listed with the runs you need. Say how many you want to build and the ME you expect. Free copies go first, new copies are asked for where there are none, and you can untick what you have before it goes in the basket.
 - **Order copies that don't exist yet.** If the library shows an original, members can ask for copies of it with the runs they need. Blueprints without a free copy say "can be made", and the order, the build list, the basket and the request say it takes longer and how long at most. That time is EVE's copy time without skills or structure bonuses.
@@ -40,6 +40,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Delivery places with a fee.**
 - **Managers and viewers per programme.** Name an account or a SeAT role. They need nothing more than the View permission.
 - **All programmes in one list**, with their state, managers and requests. Stop one and it keeps its settings and history until you start it again. One that never had a request can be removed.
+- **Real places for pickup and delivery.** Search stations, structures and systems SeAT knows. Pickup is free, delivery can have a fee, and a contract made somewhere else is flagged on the request.
 - **A programme is optional.** Without one, requests work and copies are free.
 
 ### 📦 Stock

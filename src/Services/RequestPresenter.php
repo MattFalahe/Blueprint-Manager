@@ -3,6 +3,7 @@
 namespace BlueprintManager\Services;
 
 use BlueprintManager\Models\BasketLine;
+use BlueprintManager\Models\Destination;
 use BlueprintManager\Models\BlueprintRequest;
 use BlueprintManager\Models\Hold;
 use BlueprintManager\Models\Order;
@@ -72,6 +73,7 @@ class RequestPresenter
                 'total' => $order->total,
                 'hauling' => $order->hauling_fee,
                 'destination' => $order->destination_name,
+                'pickup' => $order->destination_kind === Destination::PICKUP,
                 'notes' => $order->notes,
                 'response' => $order->response_notes,
                 'sent' => $order->sent_at?->getTimestamp(),
@@ -118,6 +120,7 @@ class RequestPresenter
                 'total' => null,
                 'hauling' => 0,
                 'destination' => null,
+                'pickup' => true,
                 'notes' => $request->notes,
                 'response' => $request->response_notes,
                 'sent' => $request->created_at?->getTimestamp(),
