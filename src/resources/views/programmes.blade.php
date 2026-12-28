@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
 @endpush
 
 @section('full')
@@ -59,6 +59,11 @@
                     <div class="custom-control custom-switch mb-3">
                         <input type="checkbox" class="custom-control-input" id="pEnabled">
                         <label class="custom-control-label" for="pEnabled">{{ $t('enabled') }}</label>
+                    </div>
+                    <div class="custom-control custom-switch mb-3">
+                        <input type="checkbox" class="custom-control-input" id="pCharges">
+                        <label class="custom-control-label" for="pCharges">{{ $t('charges') }}</label>
+                        <small class="form-text text-muted">{{ $t('charges_help') }}</small>
                     </div>
                     <div class="form-row">
                         <div class="form-group col-md-6">
@@ -119,6 +124,21 @@
             </div>
 
             <div class="card card-dark">
+                <div class="card-header"><h3 class="card-title"><i class="fas fa-paper-plane"></i> {{ $t('messages') }}</h3></div>
+                <form class="card-body" id="messagesForm">
+                    <p class="text-muted">{{ $t('messages_help') }}</p>
+                    <div class="info-banner" id="messagesState"></div>
+                    @foreach(\BlueprintManager\Models\Programme::DM_EVENTS as $event)
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" class="custom-control-input message-event" id="dm_{{ $event }}" value="{{ $event }}">
+                        <label class="custom-control-label" for="dm_{{ $event }}">{{ $t('message_events.' . $event) }}</label>
+                    </div>
+                    @endforeach
+                    <button type="submit" class="btn btn-bp-primary mt-2"><i class="fas fa-save"></i> {{ trans('blueprint-manager::common.save') }}</button>
+                </form>
+            </div>
+
+            <div class="card card-dark">
                 <div class="card-header"><h3 class="card-title"><i class="fas fa-user-shield"></i> {{ $t('people') }}</h3></div>
                 <div class="card-body">
                     <p class="text-muted">{{ $t('people_help') }}</p>
@@ -145,6 +165,7 @@
                     <button type="button" class="btn btn-sm btn-bp-secondary" id="classAdd"><i class="fas fa-plus"></i> {{ $t('class_add') }}</button>
                 </div>
                 <div class="card-body">
+                    <div class="info-banner" id="pFree"><i class="fas fa-info-circle"></i> {{ $t('free_now') }}</div>
                     <p class="text-muted">{{ $t('classes_help') }}</p>
                     <div class="table-responsive">
                     <table class="table">
@@ -234,7 +255,7 @@
 
 @push('javascript')
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=1"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=2"></script>
 <script>
 $(document).ready(function() {
     const BP = window.BlueprintManager;
@@ -288,12 +309,20 @@ $(document).ready(function() {
         programme = fresh;
         $('#programme').show();
         $('#pEnabled').prop('checked', programme.enabled);
+        $('#pCharges').prop('checked', programme.charges);
+        $('#pFree').toggle(!programme.charges);
         $('#pIssuer').val(programme.contract_issuer).trigger('change');
         $('#pIssuerCharacter').html(programme.issuer_character_id ? new Option(programme.issuer_name || '#' + programme.issuer_character_id, programme.issuer_character_id, true, true) : '');
         $('#pScope').val(programme.order_scope);
         $('#pHold').val(programme.hold_minutes);
         $('#pStep').val(programme.price_step);
         $('#pBaseline').val((programme.baseline_groups || []).map(String)).trigger('change');
+
+        $('.message-event').each(function() {
+            this.checked = (programme.dm_events || []).includes(this.value);
+        });
+        $('#messagesState').html('<i class="fas ' + (programme.discord.status === 'ready' ? 'fa-check-circle' : 'fa-exclamation-triangle') + '"></i> '
+            + esc(BP.fill(text.discord[programme.discord.status], { count: programme.discord.linked })));
 
         $('#classRows').html(programme.classes.map(item => '<tr' + (item.groups.length || item.is_default ? '' : ' class="class-unused"') + '>'
             + '<td><strong>' + esc(item.name) + '</strong>' + (item.is_default ? ' <span class="stock-badge category-badge">' + esc(text.default) + '</span>' : '')
@@ -325,6 +354,7 @@ $(document).ready(function() {
         const issuer = $('#pIssuer').val();
         change('PUT', '', {
             enabled: $('#pEnabled').is(':checked'),
+            charges: $('#pCharges').is(':checked'),
             contract_issuer: issuer,
             issuer_character_id: issuer === 'character' ? Number($('#pIssuerCharacter').val()) || null : null,
             order_scope: $('#pScope').val(),
@@ -332,6 +362,11 @@ $(document).ready(function() {
             price_step: number('#pStep'),
             baseline_groups: ($('#pBaseline').val() || []).map(Number)
         }, text.saved);
+    });
+
+    $('#messagesForm').on('submit', function(event) {
+        event.preventDefault();
+        change('PUT', '', { dm_events: $('.message-event:checked').get().map(box => box.value) }, text.saved);
     });
 
     function editClass(item) {

@@ -7,6 +7,9 @@ use Seat\Eveapi\Models\Corporation\CorporationInfo;
 
 class WebhookConfig extends Model
 {
+    /** Messages about a request that can also mention whoever made it. */
+    public const REQUESTER_EVENTS = ['approved', 'rejected', 'ready', 'contract_flagged', 'fulfilled'];
+
     /**
      * The table associated with the model.
      *
@@ -41,6 +44,7 @@ class WebhookConfig extends Model
         'ping_role_stock_summary',
         'notify_plugin_health',
         'ping_role_plugin_health',
+        'requester_events',
         'enabled',
     ];
 
@@ -60,6 +64,7 @@ class WebhookConfig extends Model
         'notify_stock_summary' => 'boolean',
         'notify_plugin_health' => 'boolean',
         'health_sent_at' => 'datetime',
+        'requester_events' => 'array',
         'enabled' => 'boolean',
     ];
 

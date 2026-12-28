@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::help.help_documentation'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
 <style>
     /* "What's new" — green-accented, list form. Scoped + !important so a
        custom SeAT theme can't wash out the green or the text contrast. */
@@ -186,8 +186,9 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li><i class="fas fa-check-circle"></i> <strong>The library shows what you can have.</strong> Browse your own shelves or EVE's blueprint tree, and see which copies are free right now.</li>
                     @if($help->isFor('member'))
                     <li><i class="fas fa-check-circle"></i> <strong>Ask for everything at once.</strong> Put copies in a basket and send it as one request. They're held for you while you choose.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Know the price first.</strong> A corporation can run a programme with its own prices, managers and delivery places. Without one, the price is on request.</li>
-                    <li><i class="fas fa-check-circle"></i> <strong>Requests keep themselves up to date.</strong> Copy jobs and contracts are matched to the request, and it's marked delivered when the contract is accepted.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>Get the whole build in one go.</strong> Pick a ship, say how many and at which ME, and every component blueprint it needs is worked out and added for you.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>Know the price first.</strong> A corporation can run a programme with its own managers and delivery places, and decide whether copies cost something. The library shows the estimate for every blueprint, or says they're free.</li>
+                    <li><i class="fas fa-check-circle"></i> <strong>Requests keep themselves up to date.</strong> Copy jobs and contracts are matched to the request, and it's marked delivered when the contract is accepted. On Discord, you can hear about each step.</li>
                     @endif
                     @if($help->isFor('viewer'))
                     <li><i class="fas fa-check-circle"></i> <strong>See what's running out.</strong> The Stock page shows what's free, set aside and being made, and can warn you when a blueprint runs low.</li>
@@ -345,6 +346,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_req_3') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_req_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_req_5') !!}</li>
+                    <li>{!! trans('blueprint-manager::help.feat_req_6') !!}</li>
                 </ul>
                 @endif
                 @if($help->isFor('admin'))
@@ -420,6 +422,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.bp_detail_3') !!}</li>
                     <li>{!! trans('blueprint-manager::help.bp_detail_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.bp_detail_5') !!}</li>
+                    <li>{!! trans('blueprint-manager::help.bp_detail_6') !!}</li>
                 </ul>
                 <div class="info-box"><i class="fas fa-sync-alt"></i><strong>{{ trans('blueprint-manager::help.auto_update') }}:</strong> {{ trans('blueprint-manager::help.auto_update_desc') }}</div>
             </div>
@@ -467,6 +470,12 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! $line !!}</li>
                     @endforeach
                 </ul>
+                <h4>{{ trans('blueprint-manager::help.orders.build_title') }} <span class="badge badge-success">NEW</span></h4>
+                <ul>
+                    @foreach(trans('blueprint-manager::help.orders.build') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ul>
                 <h4>{{ trans('blueprint-manager::help.orders.stages_title') }}</h4>
                 <ul>
                     @foreach(trans('blueprint-manager::help.orders.stages') as $line)
@@ -498,6 +507,12 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h3><i class="fas fa-bell"></i> {{ trans('blueprint-manager::help.orders.notify_title') }}</h3>
                 <ul>
                     @foreach(trans('blueprint-manager::help.orders.notify') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ul>
+                <h4>{{ trans('blueprint-manager::help.orders.requester_title') }} <span class="badge badge-success">NEW</span></h4>
+                <ul>
+                    @foreach(trans('blueprint-manager::help.orders.requester') as $line)
                     <li>{!! $line !!}</li>
                     @endforeach
                 </ul>

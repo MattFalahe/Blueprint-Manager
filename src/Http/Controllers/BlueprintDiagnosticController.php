@@ -6,13 +6,16 @@ use BlueprintManager\Models\BlueprintContainerConfig;
 use BlueprintManager\Models\BlueprintDetectionSettings;
 use BlueprintManager\Models\BlueprintRequest;
 use BlueprintManager\Jobs\SyncRequests;
+use BlueprintManager\Models\DirectMessage;
 use BlueprintManager\Models\Hold;
 use BlueprintManager\Models\Order;
 use BlueprintManager\Models\Programme;
 use BlueprintManager\Models\WebhookConfig;
 use BlueprintManager\Services\ContractTracker;
+use BlueprintManager\Services\DiscordMembers;
 use BlueprintManager\Services\OrderService;
 use BlueprintManager\Services\PluginHealth;
+use BlueprintManager\Services\Recipes;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -52,6 +55,7 @@ class BlueprintDiagnosticController extends Controller
         'blueprint_basket_lines',
         'blueprint_holds',
         'blueprint_order_jobs',
+        'blueprint_direct_messages',
         'blueprint_stock_thresholds',
         'blueprint_stock_state',
     ];
@@ -156,6 +160,14 @@ class BlueprintDiagnosticController extends Controller
             );
             $checks[] = $this->check('Fulfilled / rejected', 'ok', $counts['fulfilled'] . ' / ' . $counts['rejected']);
         }
+
+        $recipes = app(Recipes::class)->available();
+        $checks[] = $this->check(
+            'Build lists',
+            $recipes ? 'ok' : 'warn',
+            $recipes ? 'Available' : 'No blueprint data',
+            $recipes ? null : 'What a blueprint needs comes from the files SeAT keeps when it updates its static data (storage/sde/blueprints.jsonl). The library leaves out "Add everything needed to build it" until SeAT has updated it again.'
+        );
 
         if (Schema::hasTable('blueprint_container_configs')) {
             $total = BlueprintContainerConfig::count();
@@ -408,6 +420,7 @@ class BlueprintDiagnosticController extends Controller
             if ($w->notify_stock_low) $cats[] = 'stock low';
             if ($w->notify_stock_summary) $cats[] = 'daily stock list';
             if ($w->notify_plugin_health) $cats[] = 'plugin health';
+            if ($w->requester_events) $cats[] = 'mentions the requester';
 
             return [
                 'id'            => (int) $w->id,
@@ -451,6 +464,8 @@ class BlueprintDiagnosticController extends Controller
             $this->check('Holds of requests that are over', $over === 0 ? 'ok' : 'warn', (string) $over, $over ? 'These copies are kept back for nobody.' : null),
         ]];
 
+        $sections['Discord members'] = $this->memberChecks();
+
         // Without asking Discord, which would hold up the page.
         $sections['Plugin health'] = array_map(
             fn ($finding) => $this->check($finding['title'], 'warn', 'Needs a look', $finding['detail'] . ' Where: ' . $finding['action']),
@@ -458,7 +473,7 @@ class BlueprintDiagnosticController extends Controller
         ) ?: [$this->check('Set up but not working', 'ok', 'Nothing found', 'Deleted webhooks are only found by the daily report.')];
 
         if ($programmes->isEmpty()) {
-            $sections['Everywhere'][] = $this->check('Programmes', 'ok', 'None yet', 'Requests work without one, with the price on request.');
+            $sections['Everywhere'][] = $this->check('Programmes', 'ok', 'None yet', 'Requests work without one, and the library says copies are free.');
         }
 
         foreach ($programmes as $programme) {
@@ -468,6 +483,32 @@ class BlueprintDiagnosticController extends Controller
         return $sections;
     }
 
+    /** What requester mentions and private messages depend on, and how the messages went. */
+    private function memberChecks(): array
+    {
+        $state = app(DiscordMembers::class)->state();
+        $sent = DirectMessage::where('created_at', '>', now()->subDays(30))->selectRaw('status, COUNT(*) as count')->groupBy('status')->pluck('count', 'status');
+        $last = DirectMessage::where('status', DirectMessage::FAILED)->latest('updated_at')->first();
+        $stuck = DirectMessage::whereIn('status', [DirectMessage::PENDING])->where('created_at', '<', now()->subHour())->count();
+
+        return [
+            $this->check(
+                'SeAT Connector',
+                'ok',
+                ['missing' => 'Not installed', 'no_bot' => 'Installed, without a working Discord bot', 'ready' => 'Installed, with a Discord bot'][$state['status']],
+                $state['status'] === DiscordMembers::READY ? null : 'Optional. Mentioning requesters needs it, and private messages also need its bot.'
+            ),
+            $this->check('Members with a linked Discord account', 'ok', (string) $state['linked']),
+            $this->check(
+                'Private messages (30 days)',
+                $sent->has(DirectMessage::FAILED) ? 'warn' : 'ok',
+                $sent->isEmpty() ? 'None' : $sent->map(fn ($count, $status) => $count . ' ' . $status)->implode(', '),
+                $last ? 'Last failure: ' . $last->error : ($sent->has(DirectMessage::REFUSED) ? 'Refused means the member takes no private messages from the server, or left it.' : null)
+            ),
+            $this->check('Waiting for over an hour', $stuck === 0 ? 'ok' : 'warn', (string) $stuck, $stuck ? 'SeAT\'s queue may have stopped.' : null),
+        ];
+    }
+
     private function programmeSection(Programme $programme): array
     {
         $classes = $programme->classes()->get();
@@ -475,10 +516,16 @@ class BlueprintDiagnosticController extends Controller
         $checks = [
             $this->check('Taking requests', 'ok', $programme->enabled ? 'Yes' : 'No, switched off'),
             $this->check(
+                'Charges for copies',
+                'ok',
+                $programme->charges ? 'Yes' : 'No, copies are free',
+                $programme->charges || $classes->isEmpty() ? null : 'There are price classes, and they count once Charge for copies is on.'
+            ),
+            $this->check(
                 'Price classes',
-                $classes->isEmpty() || !$default ? 'warn' : 'ok',
+                $programme->charges && ($classes->isEmpty() || !$default) ? 'warn' : 'ok',
                 $classes->count() . ($default ? ', the rest go to ' . $default->name : ''),
-                $classes->isEmpty() ? 'Every price is on request.' : ($default ? null : 'No class covers the rest of the tree, so blueprints outside the picked branches have their price on request.')
+                !$programme->charges ? null : ($classes->isEmpty() ? 'Every price is on request.' : ($default ? null : 'No class covers the rest of the tree, so blueprints outside the picked branches have their price on request.'))
             ),
         ];
 

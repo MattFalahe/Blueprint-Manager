@@ -7,7 +7,7 @@ use Seat\Eveapi\Models\Corporation\CorporationInfo;
 
 /**
  * How one corporation runs its library. A corporation without one still takes
- * requests, at "price on request" and without contract checks.
+ * requests, for free and without contract checks.
  */
 class Programme extends Model
 {
@@ -20,11 +20,15 @@ class Programme extends Model
 
     public const DEFAULT_HOLD_MINUTES = 30;
 
+    /** Steps a requester can be told about in private. */
+    public const DM_EVENTS = ['approved', 'rejected', 'ready', 'contract_sent', 'fulfilled'];
+
     protected $table = 'blueprint_programmes';
 
     protected $fillable = [
         'corporation_id',
         'enabled',
+        'charges',
         'contract_issuer',
         'issuer_character_id',
         'order_scope',
@@ -32,10 +36,12 @@ class Programme extends Model
         'price_step',
         'cheapest_percent',
         'baseline_groups',
+        'dm_events',
     ];
 
     protected $attributes = [
         'enabled' => true,
+        'charges' => false,
         'contract_issuer' => self::ISSUER_CORPORATION,
         'order_scope' => self::ORDER_SHOWN,
         'hold_minutes' => self::DEFAULT_HOLD_MINUTES,
@@ -46,11 +52,13 @@ class Programme extends Model
     protected $casts = [
         'corporation_id' => 'integer',
         'enabled' => 'boolean',
+        'charges' => 'boolean',
         'issuer_character_id' => 'integer',
         'hold_minutes' => 'integer',
         'price_step' => 'integer',
         'cheapest_percent' => 'float',
         'baseline_groups' => 'array',
+        'dm_events' => 'array',
     ];
 
     public static function ofCorporation(int $corporationId): ?self

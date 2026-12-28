@@ -68,7 +68,7 @@ class RequestPresenter
                 'character_id' => $order->character_id,
                 'stage' => $order->stage,
                 'lines' => $lines->values()->all(),
-                'priced' => $order->programme_id !== null,
+                'priced' => $order->programme_id !== null || $order->total !== null,
                 'total' => $order->total,
                 'hauling' => $order->hauling_fee,
                 'destination' => $order->destination_name,

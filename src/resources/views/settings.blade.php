@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
 @endpush
 
 
@@ -553,6 +553,7 @@
                                 <small class="form-text text-muted">
                                     <i class="fas fa-at"></i> Discord role to mention when a request is approved
                                 </small>
+                                @include('blueprint-manager::partials.mention-requester', ['event' => 'approved'])
                             </div>
                         </div>
 
@@ -573,6 +574,7 @@
                                 <small class="form-text text-muted">
                                     <i class="fas fa-at"></i> Discord role to mention when a request is rejected
                                 </small>
+                                @include('blueprint-manager::partials.mention-requester', ['event' => 'rejected'])
                             </div>
                         </div>
 
@@ -593,6 +595,7 @@
                                 <small class="form-text text-muted">
                                     <i class="fas fa-at"></i> Discord role to mention when a request is fulfilled
                                 </small>
+                                @include('blueprint-manager::partials.mention-requester', ['event' => 'fulfilled'])
                             </div>
                         </div>
 
@@ -614,6 +617,7 @@
                                 <small class="form-text text-muted">
                                     <i class="fas fa-at"></i> {{ trans('blueprint-manager::common.notify_help_' . $event) }}
                                 </small>
+                                @includeWhen(in_array($event, \BlueprintManager\Models\WebhookConfig::REQUESTER_EVENTS, true), 'blueprint-manager::partials.mention-requester', ['event' => $event])
                             </div>
                         </div>
                         @endforeach
@@ -623,6 +627,7 @@
                             You can also type a raw role ID and press Enter (enable Developer Mode in Discord, right-click a role, "Copy ID").
                             Leave a field empty to send that event with no ping.
                         </small>
+                        <small class="form-text text-muted mt-2"><i class="fas fa-user-tag"></i> {{ trans('blueprint-manager::common.mention_requester_help') }}</small>
                     </div>
 
                     <div class="form-group">
@@ -1403,6 +1408,7 @@ $(document).ready(function() {
         $('#webhook_notify_rejected').prop('checked', true);
         $('#webhook_notify_fulfilled').prop('checked', true);
         NEW_EVENTS.forEach(event => $('#webhook_notify_' + event).prop('checked', false));
+        $('.requester-mention').prop('checked', false);
         $('#webhook_enabled').prop('checked', true);
         
         // Clear all role ping fields (Select2-aware)
@@ -1431,6 +1437,9 @@ $(document).ready(function() {
             NEW_EVENTS.forEach(function (event) {
                 $('#webhook_notify_' + event).prop('checked', !!webhook['notify_' + event]);
                 setRolePingValue('#webhook_ping_role_' + event, webhook['ping_role_' + event]);
+            });
+            $('.requester-mention').each(function () {
+                this.checked = (webhook.requester_events || []).includes(this.value);
             });
             $('#webhook_enabled').prop('checked', webhook.enabled);
             
@@ -1528,6 +1537,7 @@ $(document).ready(function() {
         const formData = {
             name: $('#webhook_name').val(),
             webhook_url: $('#webhook_url').val(),
+            requester_events: $('.requester-mention:checked').get().map(box => box.value),
             corporation_id: $('#webhook_corporation_id').val() || null,
             notify_created: $('#webhook_notify_created').is(':checked'),
             notify_approved: $('#webhook_notify_approved').is(':checked'),

@@ -9,6 +9,7 @@ use BlueprintManager\Models\Programme;
 use BlueprintManager\Models\ProgrammeAccess;
 use BlueprintManager\Services\BlueprintAccessService;
 use BlueprintManager\Services\BlueprintTreeService;
+use BlueprintManager\Services\DiscordMembers;
 use BlueprintManager\Services\PriceList;
 use BlueprintManager\Services\ProgrammeMembers;
 use Illuminate\Http\Request;
@@ -94,6 +95,7 @@ class ProgrammeController extends Controller
         $this->allow('configurable', $programme->corporation_id);
         $asked = $request->validate([
             'enabled' => 'sometimes|boolean',
+            'charges' => 'sometimes|boolean',
             'contract_issuer' => ['sometimes', Rule::in([Programme::ISSUER_CORPORATION, Programme::ISSUER_CHARACTER])],
             'issuer_character_id' => 'nullable|required_if:contract_issuer,character|integer',
             'order_scope' => ['sometimes', Rule::in([Programme::ORDER_NONE, Programme::ORDER_SHOWN, Programme::ORDER_ALL])],
@@ -101,10 +103,16 @@ class ProgrammeController extends Controller
             'price_step' => 'sometimes|integer|min:1|max:1000000000',
             'baseline_groups' => 'sometimes|nullable|array',
             'baseline_groups.*' => 'integer',
+            'dm_events' => 'sometimes|nullable|array',
+            'dm_events.*' => Rule::in(Programme::DM_EVENTS),
         ]);
 
         if (array_key_exists('baseline_groups', $asked)) {
             $asked['baseline_groups'] = array_map('intval', $asked['baseline_groups'] ?? []) ?: null;
+        }
+
+        if (array_key_exists('dm_events', $asked)) {
+            $asked['dm_events'] = array_values(array_unique($asked['dm_events'] ?? [])) ?: null;
         }
 
         $programme->update($asked);
@@ -338,7 +346,8 @@ class ProgrammeController extends Controller
 
         return response()->json([
             'success' => true,
-            'programme' => $programme->only(['id', 'corporation_id', 'enabled', 'contract_issuer', 'issuer_character_id', 'order_scope', 'hold_minutes', 'price_step', 'cheapest_percent', 'baseline_groups']) + [
+            'programme' => $programme->only(['id', 'corporation_id', 'enabled', 'charges', 'contract_issuer', 'issuer_character_id', 'order_scope', 'hold_minutes', 'price_step', 'cheapest_percent', 'baseline_groups', 'dm_events']) + [
+                'discord' => app(DiscordMembers::class)->state(),
                 'issuer_name' => $programme->issuer_character_id
                     ? DB::table('character_infos')->where('character_id', $programme->issuer_character_id)->value('name')
                     : null,

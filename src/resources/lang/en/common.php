@@ -152,6 +152,8 @@ return [
     'notify_on_stock_low' => 'Stock running low',
     'notify_on_stock_summary' => 'Daily list of low stock',
     'notify_on_plugin_health' => 'Plugin health',
+    'mention_requester' => 'Also mention whoever made the request',
+    'mention_requester_help' => 'Members can be mentioned once they have linked their Discord account in SeAT Connector. For anyone else the message goes out without a mention.',
     'notify_help_plugin_health' => 'Discord role to mention when something in Blueprint Manager looks set up but won\'t work, like a deleted webhook',
     'notify_help_ready' => 'Discord role to mention when ordered copies are finished and can be contracted',
     'notify_help_contract_flagged' => 'Discord role to mention when a contract doesn\'t match its request, or came to nothing',
@@ -171,6 +173,8 @@ return [
     'library_none_visible' => 'There is no library you can see yet. Either SeAT has no blueprints for your corporation, or nobody has shared a library with it.',
     'library_failed' => 'The library could not be loaded. The SeAT log has the reason.',
     'shelf' => 'Shelf',
+    'est_price' => 'Est. price',
+    'est_price_help' => 'What one copy costs, from the cheapest to the most expensive one here. The basket has the exact price.',
     'stock' => 'Stock',
     'unsorted' => 'Unsorted',
     'library_js' => [

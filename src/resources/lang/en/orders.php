@@ -2,6 +2,7 @@
 
 return [
     'refused' => [
+        'no_recipe' => 'SeAT\'s data doesn\'t say what this blueprint builds, so there is no list for it.',
         'no_access' => 'That library isn\'t yours to do this in.',
         'no_character' => 'Your SeAT account has no linked character to act as.',
         'no_main' => 'Your SeAT account has no main character. Set one in your SeAT profile first.',
@@ -11,6 +12,7 @@ return [
         'too_many_runs' => 'A copy of this blueprint can have :max runs at most.',
         'too_many_lines' => 'A basket holds :max different blueprints at most. Send this one first.',
         'not_enough_free' => 'Only :count of these copies are free.',
+        'copies_taken' => 'Somebody was quicker: some copies of :blueprint are no longer free. The list has been worked out again.',
         'copies_gone' => 'Some copies of :blueprint are no longer free. Change the amount or remove it, then send again.',
         'empty_basket' => 'Your basket is empty.',
         'destination_gone' => 'That destination was removed. Pick another one.',

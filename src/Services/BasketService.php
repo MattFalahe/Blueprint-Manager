@@ -46,6 +46,42 @@ class BasketService
      */
     public function order(int $userId, int $corporationId, int $typeId, int $quantity, int $runs): Order
     {
+        $copy = $this->toMake($corporationId, $typeId, $runs);
+
+        return $this->change($userId, $corporationId, fn (Order $basket) => $this->addTo($basket, $copy, $quantity));
+    }
+
+    /**
+     * Put a whole build list in, or nothing of it.
+     *
+     * @param  array<int, array{type_id: int, source: string, runs: int, me: int, te: int, quantity: int}>  $copies
+     */
+    public function addAll(int $userId, int $corporationId, array $copies): Order
+    {
+        $lines = array_map(fn ($copy) => [
+            $copy['source'] === BasketLine::ORDER
+                ? $this->toMake($corporationId, $copy['type_id'], $copy['runs'])
+                : array_intersect_key($copy, array_flip(['type_id', 'source', 'runs', 'me', 'te'])),
+            $copy['quantity'],
+        ], $copies);
+
+        return $this->change($userId, $corporationId, function (Order $basket) use ($lines) {
+            foreach ($lines as [$copy, $quantity]) {
+                try {
+                    $this->addTo($basket, $copy, $quantity);
+                } catch (Refused $e) {
+                    // In a long list it has to say which one.
+                    throw $copy['source'] === BasketLine::STOCK
+                        ? Refused::because('copies_taken', ['blueprint' => $this->typeNames([$copy['type_id']])[$copy['type_id']] ?? '#' . $copy['type_id']])
+                        : $e;
+                }
+            }
+        });
+    }
+
+    /** A copy to be made, at the levels of the original it comes from. */
+    private function toMake(int $corporationId, int $typeId, int $runs): array
+    {
         $programme = Programme::ofCorporation($corporationId);
         $master = $this->stock->orderable($corporationId, $typeId, $programme->order_scope ?? Programme::ORDER_SHOWN);
 
@@ -53,15 +89,13 @@ class BasketService
             throw Refused::because('not_orderable');
         }
 
-        $most = $programme ? ($this->prices($programme)->rates($typeId)['max_runs'] ?? null) : null;
+        $most = $this->prices($programme)->rates($typeId)['max_runs'] ?? null;
 
         if ($most !== null && $runs > $most) {
             throw Refused::because('too_many_runs', ['max' => $most]);
         }
 
-        return $this->change($userId, $corporationId, function (Order $basket) use ($typeId, $master, $quantity, $runs) {
-            $this->addTo($basket, ['type_id' => $typeId, 'source' => BasketLine::ORDER, 'runs' => $runs] + $master, $quantity);
-        });
+        return ['type_id' => $typeId, 'source' => BasketLine::ORDER, 'runs' => $runs] + $master;
     }
 
     public function setQuantity(int $userId, int $corporationId, int $lineId, int $quantity): Order
@@ -118,16 +152,16 @@ class BasketService
                 throw Refused::because('empty_basket');
             }
 
-            $prices = $programme ? $this->prices($programme) : null;
+            $prices = $this->prices($programme);
             $hauling = (float) ($destination->fee ?? 0);
-            $total = $prices ? $hauling : null;
+            $total = $hauling;
 
             foreach ($lines as $line) {
                 if ($line->source === BasketLine::STOCK && $this->holds->fill($order, $line, $this->until($programme)) < $line->quantity) {
                     throw Refused::because('copies_gone', ['blueprint' => $this->typeNames([$line->type_id])[$line->type_id] ?? '#' . $line->type_id]);
                 }
 
-                $price = $prices ? $prices->price($line->type_id, $line->quantity, $line->runs, $line->me, $line->te) : null;
+                $price = $prices->price($line->type_id, $line->quantity, $line->runs, $line->me, $line->te);
                 // One line without a price leaves the whole request without a total.
                 $total = $total === null || $price === null ? null : $total + $price;
 
@@ -180,15 +214,15 @@ class BasketService
     {
         $basket = $this->find($userId, $corporationId);
         $programme = Programme::ofCorporation($corporationId);
-        $prices = $programme ? $this->prices($programme) : null;
+        $prices = $this->prices($programme);
         $lines = $basket ? $basket->basketLines()->get() : collect();
         $names = $this->typeNames($lines->pluck('type_id')->all());
 
         $held = $basket ? Hold::counting()->where('order_id', $basket->id)->get(['line_id', 'expires_at']) : collect();
-        $total = $prices ? 0.0 : null;
+        $total = 0.0;
 
         $shown = $lines->map(function ($line) use ($basket, $prices, $names, $held, &$total) {
-            $price = $prices ? $prices->price($line->type_id, $line->quantity, $line->runs, $line->me, $line->te) : null;
+            $price = $prices->price($line->type_id, $line->quantity, $line->runs, $line->me, $line->te);
             $total = $total === null || $price === null ? null : $total + $price;
             $holding = $held->where('line_id', $line->id)->count();
 
@@ -280,7 +314,7 @@ class BasketService
         return $programme;
     }
 
-    private function prices(Programme $programme): PriceList
+    private function prices(?Programme $programme): PriceList
     {
         return PriceList::forProgramme($programme, $this->tree->tree());
     }

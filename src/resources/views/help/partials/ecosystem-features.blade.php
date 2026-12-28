@@ -5,6 +5,7 @@
     $hub = $ecosystem['hub'];
     $hr = $ecosystem['features']['hr-engagement'];
     $roleNames = $ecosystem['features']['role-names'];
+    $pings = $ecosystem['features']['requester-pings'];
 @endphp
 <h4 class="eco-heading"><i class="fas fa-project-diagram"></i> With other plugins</h4>
 <p>These need another plugin. <a href="#plugins" data-goto="plugins">Plugins &amp; Ecosystem</a> says what each one adds and whether this server has it.</p>
@@ -45,6 +46,19 @@
             <span class="badge badge-success eco-tag">With {{ $roleNames['using'] }}</span>
         @else
             <p class="eco-note">Needs {{ $roleNames['needs'] }}. Until then, type a role as its ID.</p>
+        @endif
+    </div>
+    <div class="feature-item eco-box eco-{{ $pings['state'] }}{{ $pings['state'] !== 'on' ? ' eco-pulse' : '' }}">
+        @if($pings['banner'])
+            <span class="eco-banner">{{ $pings['banner'] }}</span>
+        @endif
+        <i class="fas fa-paper-plane"></i>
+        <h5>Requesters told on Discord <span class="badge badge-success">NEW</span></h5>
+        <p>A webhook can mention whoever made the request, and a Discord bot can tell them in private when it's approved, rejected, ready, in a contract or delivered.</p>
+        @if($pings['state'] === 'on')
+            <span class="badge badge-success eco-tag">With {{ $pings['using'] }}</span>
+        @else
+            <p class="eco-note">Needs {{ $pings['needs'] }}. Until then, a webhook can mention roles.</p>
         @endif
     </div>
 </div>

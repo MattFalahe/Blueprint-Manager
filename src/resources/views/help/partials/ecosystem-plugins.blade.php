@@ -19,18 +19,18 @@
             'icon' => 'fa-bullhorn',
             'url' => 'https://github.com/MattFalahe/SeAT-Discord-Pings',
             'text' => 'Sends pings and broadcasts from SeAT to Discord, and keeps a list of your Discord roles with their colours.',
-            'here' => 'Settings lists those roles to pick from for each webhook notification. SeAT Connector does the same, so one of the two is enough.',
+            'here' => 'Settings lists those roles to pick from for each webhook notification. SeAT Connector lists them too, so one of the two is enough for that.',
         ],
         'seat-connector' => [
             'icon' => 'fa-plug',
             'url' => 'https://github.com/zenobio93/seat-connector',
-            'text' => 'Links SeAT to your Discord server and knows its roles.',
-            'here' => 'Settings lists those roles to pick from for each webhook notification. SeAT Broadcast does the same, so one of the two is enough, and the older Warlof Discord connector works too.',
+            'text' => 'Links SeAT to your Discord server. It knows its roles, and which member is who.',
+            'here' => 'Webhooks can mention whoever made a request, and its bot can send them private messages. Settings also lists your Discord roles from it. For that part SeAT Broadcast or the older Warlof Discord connector is enough.',
         ],
     ];
     $groups = [
         'crucial' => ['Crucial', 'Needed for full functionality.'],
-        'optional' => ['Optional', 'Each adds to one feature. Blueprint Manager works without them.'],
+        'optional' => ['Optional', 'Blueprint Manager works without them.'],
     ];
     $inGroup = array_count_values(array_column($ecosystem['plugins'], 'role'));
 @endphp

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  * A blueprint's own prices come first, then the class on the closest branch
  * above it in the blueprint tree, then the default class. With none of them it
  * has no price, which reads as "price on request" and never as free.
+ *
+ * Copies are free while the programme doesn't charge, and without a programme.
  */
 final class PriceList
 {
@@ -34,12 +36,17 @@ final class PriceList
         private array $levels,
         private float $cheapest,
         private int $step,
-        private array $tree
+        private array $tree,
+        private bool $free = false
     ) {
     }
 
-    public static function forProgramme(Programme $programme, array $tree): self
+    public static function forProgramme(?Programme $programme, array $tree): self
     {
+        if ($programme === null) {
+            return new self([], [], [], [], 0, 1, $tree, true);
+        }
+
         $classes = PriceClass::where('programme_id', $programme->id)->get()
             ->mapWithKeys(fn ($class) => [(int) $class->id => $class->only(['name', 'per_copy', 'per_run', 'max_runs', 'is_default'])])
             ->all();
@@ -63,7 +70,12 @@ final class PriceList
             $levels[$row->kind][(int) $row->level] = (float) $row->percent;
         }
 
-        return new self($classes, $branches, $own, $levels, $programme->cheapest_percent, $programme->price_step, $tree);
+        return new self($classes, $branches, $own, $levels, $programme->cheapest_percent, $programme->price_step, $tree, !$programme->charges);
+    }
+
+    public function isFree(): bool
+    {
+        return $this->free;
     }
 
     /**
@@ -136,6 +148,10 @@ final class PriceList
 
     public function price(int $typeId, int $copies, int $runs, int $me, int $te): ?float
     {
+        if ($this->free) {
+            return 0.0;
+        }
+
         $rates = $this->rates($typeId);
 
         if ($rates === null) {

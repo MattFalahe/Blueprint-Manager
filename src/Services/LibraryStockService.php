@@ -34,7 +34,10 @@ class LibraryStockService
 
     private BlueprintTreeService $treeService;
 
-    public function __construct(BlueprintTreeService $treeService)
+    /** The library read last, by cache key. One request asks for the same one many times. */
+    private array $loaded = [];
+
+    public function __construct(BlueprintTreeService $treeService, private Recipes $recipes)
     {
         $this->treeService = $treeService;
     }
@@ -48,7 +51,8 @@ class LibraryStockService
         $library = $this->library($corporationId);
         $programme = Programme::ofCorporation($corporationId);
         $scope = $programme->order_scope ?? Programme::ORDER_SHOWN;
-        $prices = $programme ? PriceList::forProgramme($programme, $this->treeService->tree()) : null;
+        $prices = PriceList::forProgramme($programme, $this->treeService->tree());
+        $assemblies = array_flip($this->recipes->assemblies());
         $minimums = $programme ? new StockMinimums($programme, $prices) : null;
         $holds = Hold::counting()->where('corporation_id', $corporationId)->get(['item_id', 'kind', 'user_id'])->keyBy('item_id');
 
@@ -56,13 +60,13 @@ class LibraryStockService
 
         foreach ($types as &$type) {
             $master = $scope === Programme::ORDER_NONE ? null : ($library['masters'][$type['id']] ?? null);
-            $rates = $prices ? $prices->rates($type['id']) : null;
+            $rates = $prices->rates($type['id']);
             $free = 0;
 
             foreach ($type['variants'] as &$variant) {
                 if (!$variant['original']) {
                     $variant = $this->countHolds($variant, $holds, $userId);
-                    $variant['price'] = $prices ? $prices->price($type['id'], 1, $variant['runs'], $variant['me'], $variant['te']) : null;
+                    $variant['price'] = $prices->price($type['id'], 1, $variant['runs'], $variant['me'], $variant['te']);
                     $free += $variant['free'];
                 }
                 unset($variant['items']);
@@ -77,6 +81,7 @@ class LibraryStockService
                 'per_run' => $rates['per_run'] ?? null,
                 'percent' => $rates ? $prices->percent('me', $master['me']) * $prices->percent('te', $master['te']) / 100 : null,
             ];
+            $type['parts'] = isset($assemblies[$type['id']]);
             $type['low'] = $minimums !== null && $free < $minimums->of($type['id'], isset($library['masters'][$type['id']]));
         }
         unset($type);
@@ -92,6 +97,7 @@ class LibraryStockService
             'branches' => $branches,
             'types' => $types,
             'divisions_picked' => $library['divisions_picked'],
+            'free' => $prices->isFree(),
             'programme' => $programme ? ['open' => $programme->enabled, 'step' => $programme->price_step] : null,
         ];
     }
@@ -142,6 +148,36 @@ class LibraryStockService
     }
 
     /**
+     * The copies nobody holds, one entry for each ME, TE and runs.
+     *
+     * @param  int[]  $typeIds
+     * @return array<int, array<int, array{me: int, te: int, runs: int, free: int}>>
+     */
+    public function freeCopies(int $corporationId, array $typeIds): array
+    {
+        $held = array_flip(Hold::counting()->where('corporation_id', $corporationId)->whereIn('type_id', $typeIds)->pluck('item_id')->all());
+        $free = [];
+
+        foreach ($this->library($corporationId)['types'] as $type) {
+            if (!in_array($type['id'], $typeIds, true)) {
+                continue;
+            }
+
+            foreach ($type['variants'] as $variant) {
+                $count = $variant['original'] ? 0 : count(array_diff_key(array_flip($variant['items']), $held));
+
+                if ($count > 0) {
+                    $key = $variant['me'] . ':' . $variant['te'] . ':' . $variant['runs'];
+                    $free[$type['id']][$key] ??= ['me' => $variant['me'], 'te' => $variant['te'], 'runs' => $variant['runs'], 'free' => 0];
+                    $free[$type['id']][$key]['free'] += $count;
+                }
+            }
+        }
+
+        return array_map('array_values', $free);
+    }
+
+    /**
      * The original copies would be made from, or null when members can't order
      * this blueprint.
      *
@@ -177,11 +213,17 @@ class LibraryStockService
             return $this->build($corporationId, $rules, $divisions);
         }
 
-        return Cache::remember(
-            $this->cacheKey($corporationId, $rules, $divisions),
-            max(1, (int) config('blueprint-manager.cache.ttl', 300)),
-            fn () => $this->build($corporationId, $rules, $divisions)
-        );
+        $key = $this->cacheKey($corporationId, $rules, $divisions);
+
+        if (!isset($this->loaded[$key])) {
+            $this->loaded = [$key => Cache::remember(
+                $key,
+                max(1, (int) config('blueprint-manager.cache.ttl', 300)),
+                fn () => $this->build($corporationId, $rules, $divisions)
+            )];
+        }
+
+        return $this->loaded[$key];
     }
 
     /**

@@ -16,6 +16,10 @@ class DiscordNotificationService
     /** Discord allows 1024 characters in a field, about this many lines. */
     private const MOST_LINES = 12;
 
+    public function __construct(private DiscordMembers $members)
+    {
+    }
+
     /**
      * One message for a whole request, however many blueprints are in it.
      *
@@ -30,21 +34,11 @@ class DiscordNotificationService
                 return;
             }
 
-            $lines = ($about['lines'] ?? $order->lines()->where('status', '<>', 'rejected')->get())->load('blueprintType');
             $fields = [
-                $this->field('Blueprints', $this->listed($lines->map(fn ($line) => sprintf(
-                    '%d x %s (ME %d, TE %d, %d %s)%s',
-                    $line->quantity,
-                    $line->blueprintType->typeName ?? '#' . $line->blueprint_type_id,
-                    $line->me,
-                    $line->te,
-                    $line->runs,
-                    $line->runs === 1 ? 'run' : 'runs',
-                    $line->source === BasketLine::ORDER ? ', to be copied' : ''
-                ))->all())),
+                $this->blueprintsField($about['lines'] ?? $order->lines()->where('status', '<>', 'rejected')->get()),
                 $this->field('Requested by', $order->character->name ?? 'Unknown', true),
                 $this->field('Corporation', $order->corporation->name ?? 'Unknown', true),
-                $this->field('Price', $order->total === null ? 'On request' : number_format($order->total) . ' ISK', true),
+                $this->priceField($order),
             ];
 
             if ($order->destination_name) {
@@ -73,7 +67,7 @@ class DiscordNotificationService
                 'url' => route('blueprint-manager.requests'),
                 'fields' => $fields,
                 'footer' => ['text' => 'Request ' . $order->order_key],
-            ]);
+            ], (int) $order->user_id);
         } catch (\Throwable $e) {
             Log::error('Discord notification error', ['action' => $action, 'order_id' => $order->id, 'error' => $e->getMessage()]);
         }
@@ -135,9 +129,28 @@ class DiscordNotificationService
         ]) === 1;
     }
 
-    private function field(string $name, string $value, bool $inline = false): array
+    public function field(string $name, string $value, bool $inline = false): array
     {
         return ['name' => $name, 'value' => $this->truncate($value, 1024), 'inline' => $inline];
+    }
+
+    public function blueprintsField($lines): array
+    {
+        return $this->field('Blueprints', $this->listed($lines->load('blueprintType')->map(fn ($line) => sprintf(
+            '%d x %s (ME %d, TE %d, %d %s)%s',
+            $line->quantity,
+            $line->blueprintType->typeName ?? '#' . $line->blueprint_type_id,
+            $line->me,
+            $line->te,
+            $line->runs,
+            $line->runs === 1 ? 'run' : 'runs',
+            $line->source === BasketLine::ORDER ? ', to be copied' : ''
+        ))->all()));
+    }
+
+    public function priceField(Order $order): array
+    {
+        return $this->field('Price', $order->total === null ? 'On request' : ($order->total > 0 ? number_format($order->total) . ' ISK' : 'Free'), true);
     }
 
     private function listed(array $lines): string
@@ -210,11 +223,14 @@ class DiscordNotificationService
     }
 
     /**
+     * @param  int|null  $requester  SeAT account to mention where a webhook asks for it
      * @return int How many webhooks took it
      */
-    protected function post($webhooks, string $action, array $embed): int
+    protected function post($webhooks, string $action, array $embed, ?int $requester = null): int
     {
         $taken = 0;
+        $wanted = $requester !== null && collect($webhooks)->contains(fn ($webhook) => in_array($action, $webhook->requester_events ?? [], true));
+        $mention = $wanted ? $this->members->mention($requester) : null;
 
         foreach ($webhooks as $webhook) {
             try {
@@ -225,10 +241,12 @@ class DiscordNotificationService
                     'embeds' => [$embed],
                 ];
                 
-                // Add role ping if configured for this action
-                $rolePing = $this->getRolePing($webhook, $action);
-                if ($rolePing) {
-                    $payload['content'] = $rolePing;
+                $pings = array_filter([
+                    $this->getRolePing($webhook, $action),
+                    in_array($action, $webhook->requester_events ?? [], true) ? $mention : null,
+                ]);
+                if ($pings) {
+                    $payload['content'] = implode(' ', $pings);
                 }
                 
                 $response = Http::timeout(10)->post($webhook->webhook_url, $payload);
@@ -386,7 +404,7 @@ class DiscordNotificationService
     /**
      * Get color based on action
      */
-    protected function getColor(string $action): int
+    public function getColor(string $action): int
     {
         $colors = [
             'created' => 3447003,   // Blue

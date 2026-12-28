@@ -7,9 +7,11 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ## Version 3.0.0 (*in preparation*): From Shelf to Contract
 
-**Backwards compatible.** 16 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
+**Backwards compatible.** 17 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
 
 **Check your hangar divisions when you upgrade.** The divisions ticked in Settings used to matter only to Detect Containers. The library now shows every copy in them, to everyone who can see that library. If you never saved them, nothing new shows until you do. If you did, look over the ticked list.
+
+**Copies say free until you charge for them.** Without a programme, or with **Charge for copies** off, the library, the basket and the request say so. If your corporation sells copies, start a programme, add your prices and turn it on.
 
 ### 📚 The library
 
@@ -24,6 +26,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 - **Ask for several blueprints at once.** Add copies from the library to a basket and send it as one request, with one note and one place to deliver to. This replaces the New Request form.
 - **Copies are held while you shop.** What's in a basket can't be taken by someone else for 30 minutes, and what's in a sent request stays set aside until it's done.
+- **Add everything needed to build something.** Open a Rorqual blueprint, press one button, and all 19 component blueprints under it are listed with the runs you need. Say how many you want to build and the ME you expect. Free copies go first, new copies are asked for where there are none, and you can untick what you have before it goes in the basket.
 - **Order copies that don't exist yet.** If the library shows an original, members can ask for copies of it with the runs they need.
 - **The request follows the work.** A matching copy job is linked by itself, and the request moves on to Copying and Ready to contract.
 - **Contracts are found and checked.** Each request has a key for the contract's description. Blueprint Manager finds that contract, checks who it's for, what's in it and the price, and marks the request delivered when it's accepted. A contract that doesn't match, runs out or is rejected is flagged.
@@ -32,10 +35,11 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ### 🏷️ Programmes and prices
 
-- **Prices.** Give each corporation a programme with price classes on EVE's blueprint tree, prices for single blueprints, and ME and TE percentages. Members see the price before they ask, and a sent request keeps it.
+- **Free or for sale.** Each programme has a **Charge for copies** switch. Off, the library says copies are free. On, every blueprint shows an estimated price, in the list and for each ME, TE and runs combination.
+- **Prices.** Set price classes on EVE's blueprint tree, prices for single blueprints, and ME and TE percentages. Members see the price before they ask, and a sent request keeps it.
 - **Delivery places with a fee.**
 - **Managers and viewers per programme.** Name an account or a SeAT role. They need nothing more than the View permission.
-- **No programme, no change.** Without one, requests have their price on request.
+- **A programme is optional.** Without one, requests work and copies are free.
 
 ### 📦 Stock
 
@@ -47,6 +51,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 - **Copies delivered, ISK quoted and delivered, how long people wait, and the most requested price classes.**
 - **Five new notifications:** copies ready to contract, contract needs a look, stock running low, the daily list, and Plugin health. All are off until you tick them.
+- **Requesters can be told on Discord.** A webhook can mention whoever made the request, and SeAT Connector's Discord bot can send them a private message when it's approved, rejected, ready, in a contract or delivered. Both are off until you tick them, and both need SeAT Connector and a member's linked Discord account.
 - **Plugin health** tells you what looks set up but won't work: a deleted webhook, a container name that matches nothing, a contract character without a token, or notifications that can never go off. It's sent when the list changes, weekly while something is open, and once when everything is fixed.
 - **One message per request**, however many blueprints are in it.
 - **Diagnostics is for SeAT admins only**, the accounts with SeAT's Administrator tick, and it's in their menu now. The plugin's own permissions no longer open it, and Help only mentions it to SeAT admins. Testing a webhook is still in Settings too.

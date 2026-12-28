@@ -44,6 +44,7 @@ final class PluginStatus
             ['role' => self::OPTIONAL, 'any' => ['hr-manager']],
         ],
         'role-names' => [['role' => self::OPTIONAL, 'any' => ['seat-broadcast', 'seat-connector', 'warlof-discord']]],
+        'requester-pings' => [['role' => self::OPTIONAL, 'any' => ['seat-connector']]],
     ];
 
     private const UNLISTED_NAMES = [

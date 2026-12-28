@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.requests'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
 @endpush
 
 @section('full')
@@ -74,7 +74,7 @@
 @endsection
 
 @push('javascript')
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=1"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=2"></script>
 <script>
 $(document).ready(function() {
     const BP = window.BlueprintManager;
@@ -119,8 +119,14 @@ $(document).ready(function() {
             + (more > 0 ? '<div class="text-muted">' + esc(BP.fill(text.more, { count: more })) + '</div>' : '');
     }
 
+    function money(value) {
+        return value === 0 ? '<span class="price-free">' + esc(text.free) + '</span>' : esc(BP.isk(value));
+    }
+
     function price(row) {
-        return row.total === null ? '<span class="text-muted">' + esc(text.on_request) + '</span>' : '<span class="text-nowrap">' + esc(BP.isk(row.total)) + '</span>';
+        // From before there were prices.
+        if (!row.priced) return '<span class="text-muted">-</span>';
+        return row.total === null ? '<span class="text-muted">' + esc(text.on_request) + '</span>' : '<span class="text-nowrap">' + money(row.total) + '</span>';
     }
 
     function stageBadge(row) {
@@ -170,7 +176,7 @@ $(document).ready(function() {
         return '<tr' + (line.status === 'rejected' ? ' class="request-line-out"' : '') + '>'
             + '<td><strong>' + esc(line.quantity + ' x ' + line.name) + '</strong><div class="text-muted">' + esc(details.join(', ')) + '</div></td>'
             + '<td>' + state.join(' ') + '</td>'
-            + '<td class="text-right text-nowrap">' + (row.priced ? (line.price === null ? esc(text.on_request) : esc(BP.isk(line.price))) : '') + '</td>'
+            + '<td class="text-right text-nowrap">' + (row.priced ? (line.price === null ? esc(text.on_request) : money(line.price)) : '') + '</td>'
             + '<td class="text-right">' + actions.join(' ') + '</td></tr>';
     }
 

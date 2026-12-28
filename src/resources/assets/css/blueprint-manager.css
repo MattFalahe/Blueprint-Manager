@@ -3149,6 +3149,57 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     color: var(--bp-text-white);
 }
 
+.blueprint-manager-wrapper .library-build {
+    padding: 0 0.75rem 0.75rem;
+}
+
+.blueprint-manager-wrapper .price-free {
+    color: var(--bp-success);
+}
+
+.blueprint-manager-wrapper .build-asks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.blueprint-manager-wrapper .build-asks label {
+    margin: 0;
+    font-weight: 400;
+}
+
+.blueprint-manager-wrapper .build-asks input {
+    width: 110px;
+}
+
+.blueprint-manager-wrapper .build-lines label {
+    margin: 0;
+    font-weight: 600;
+}
+
+.blueprint-manager-wrapper .build-lines td {
+    vertical-align: middle;
+}
+
+.blueprint-manager-wrapper .build-skipped label,
+.blueprint-manager-wrapper .build-skipped .text-muted {
+    opacity: 0.55;
+}
+
+.blueprint-manager-wrapper .build-missing {
+    color: var(--bp-warning);
+}
+
+.blueprint-manager-wrapper .build-total {
+    margin-right: auto;
+}
+
+/* The old list stays readable while the new one is worked out. */
+.blueprint-manager-wrapper.build-loading .build-lines {
+    opacity: 0.6;
+}
+
 /* It follows the page, so adding from far down the list still shows it. */
 @media (min-width: 1200px) {
     .blueprint-manager-wrapper .basket {

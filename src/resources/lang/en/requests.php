@@ -30,6 +30,7 @@ return [
         'title' => 'Request by :name',
         'more' => 'and :count more',
         'on_request' => 'on request',
+        'free' => 'free',
         'run' => ':count run',
         'runs' => ':count runs',
         'copied' => 'copied',

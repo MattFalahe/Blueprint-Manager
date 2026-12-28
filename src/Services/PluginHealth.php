@@ -38,6 +38,10 @@ class PluginHealth
     /** Switches that only a programme can set off. */
     private const NEEDS_PROGRAMME = ['ready', 'contract_flagged', 'stock_low', 'stock_summary'];
 
+    public function __construct(private DiscordMembers $members)
+    {
+    }
+
     /**
      * Each finding is ['key', 'corporation_id', 'title', 'detail', 'action'].
      * The key holds ids and never the wording, since the fingerprint is built
@@ -54,6 +58,7 @@ class PluginHealth
             'issuers' => fn () => $this->issuers(),
             'containers' => fn () => $this->containers(),
             'idle webhooks' => fn () => $this->idleWebhooks(),
+            'requester pings' => fn () => $this->requesterPings(),
             'deleted webhooks' => fn () => $probe ? $this->goneWebhooks() : [],
         ] as $what => $check) {
             try {
@@ -191,6 +196,31 @@ class PluginHealth
                 $findings[] = $this->finding('webhook_no_programme:' . $webhook->id, $corporationId, 'Webhook "' . $webhook->name . '" waits for something that can\'t happen', 'It is ticked for contracts, finished copies or stock. Those need a programme that is switched on, and there is none.', 'Programmes & Prices, or untick them in Settings > Webhooks');
             } elseif (array_intersect($on, ['stock_low', 'stock_summary']) !== [] && $own->whereIn('id', $watched)->isEmpty()) {
                 $findings[] = $this->finding('webhook_no_minimum:' . $webhook->id, $corporationId, 'Webhook "' . $webhook->name . '" never hears about low stock', 'It is ticked for stock, but no price class or blueprint has a minimum.', 'Set a minimum under Programmes & Prices or Stock, or untick it in Settings > Webhooks');
+            }
+        }
+
+        return $findings;
+    }
+
+    /** Requesters who should hear about their request, with nothing there to reach them. */
+    private function requesterPings(): array
+    {
+        $state = $this->members->state();
+        $findings = [];
+
+        if ($state['status'] !== DiscordMembers::READY) {
+            $why = $state['status'] === DiscordMembers::MISSING ? 'SeAT Connector isn\'t installed.' : 'SeAT Connector\'s Discord driver has no working bot.';
+
+            foreach (Programme::with('corporation')->where('enabled', true)->get()->filter(fn ($programme) => !empty($programme->dm_events)) as $programme) {
+                $findings[] = $this->finding('dm_no_bot:' . $programme->id, (int) $programme->corporation_id, 'Private messages of ' . ($programme->corporation->name ?? '#' . $programme->corporation_id) . ' can\'t be sent', 'The programme sends requesters private messages, but ' . $why, 'Set up Discord in SeAT Connector, or untick them under Programmes & Prices');
+            }
+        }
+
+        if ($state['status'] === DiscordMembers::MISSING) {
+            foreach (WebhookConfig::where('enabled', true)->get() as $webhook) {
+                if (array_filter($webhook->requester_events ?? [], fn ($event) => $webhook->{'notify_' . $event}) !== []) {
+                    $findings[] = $this->finding('mention_no_connector:' . $webhook->id, $webhook->corporation_id === null ? null : (int) $webhook->corporation_id, 'Webhook "' . $webhook->name . '" can\'t mention requesters', 'It is ticked to mention them, but who is who on Discord comes from SeAT Connector, and that isn\'t installed.', 'Install SeAT Connector, or untick it in Settings > Webhooks');
+                }
             }
         }
 

@@ -40,6 +40,7 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Webhook Integration**: Rich embed notifications for request events
 - **Event Types**: New requests, approvals, rejections, and fulfillments
 - **Per-Event Configuration**: Enable/disable notifications individually
+- **Requester Pings** (optional, with SeAT Connector): A webhook can mention whoever made the request, and SeAT Connector's Discord bot can tell them in private when it's approved, rejected, ready, in a contract or delivered
 - **Corporation Filtering**: Target notifications to specific corporations
 - **Clean Formatting**: Professional, minimal emoji design
 - **Test Function**: Verify webhook configuration
@@ -103,7 +104,7 @@ That's it! The plugin will automatically:
 Access the library from the SeAT sidebar. The main page shows:
 - Your own corporation's library first, with a switcher to the others you can see
 - Tiles for your shelves, or for EVE's blueprint tree
-- ME, TE, runs and free stock for each blueprint, and running copy and research jobs
+- ME, TE, runs, free stock and the estimated price of each blueprint, or that it's free, and running copy and research jobs
 - Every ME, TE and runs combination in stock when you click a blueprint
 
 ### Request System
@@ -111,8 +112,9 @@ Access the library from the SeAT sidebar. The main page shows:
 **For members:**
 1. Open a blueprint in the library and add copies to your basket. They're held for you while you pick the rest
 2. Order copies of originals the library shows, with the runs you need
-3. Pick where to deliver, add a note and send the whole basket as one request
-4. Follow it on the Requests page until the contract is out
+3. Building something? **Add everything needed to build it** works out every component blueprint and its runs from the ME you expect, and puts them all in the basket
+4. Pick where to deliver, add a note and send the whole basket as one request
+5. Follow it on the Requests page until the contract is out
 
 **For managers:**
 1. Approve or reject a request, or single blueprints in it
@@ -122,7 +124,7 @@ Access the library from the SeAT sidebar. The main page shows:
 
 ### Programmes & Prices
 
-One programme per corporation: who runs it, who the contracts come from, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, and delivery places with their fees. Without a programme, requests still work with the price on request.
+One programme per corporation: who runs it, who the contracts come from, whether copies cost something, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, delivery places with their fees, and which private messages requesters get. Without a programme, requests still work and copies are free.
 
 ### Stock
 

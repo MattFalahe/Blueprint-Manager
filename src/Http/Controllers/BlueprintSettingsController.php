@@ -10,6 +10,7 @@ use BlueprintManager\Models\BlueprintDetectionSettings;
 use BlueprintManager\Models\BlueprintLibraryVisibility;
 use BlueprintManager\Services\BlueprintService;
 use BlueprintManager\Services\DiscordRoleResolver;
+use Illuminate\Validation\Rule;
 
 class BlueprintSettingsController extends Controller
 {
@@ -393,9 +394,15 @@ class BlueprintSettingsController extends Controller
                 'ping_role_stock_low' => 'nullable|string|max:50',
                 'ping_role_stock_summary' => 'nullable|string|max:50',
                 'ping_role_plugin_health' => 'nullable|string|max:50',
+                'requester_events' => 'nullable|array',
+                'requester_events.*' => Rule::in(\BlueprintManager\Models\WebhookConfig::REQUESTER_EVENTS),
                 'enabled' => 'required|boolean',
             ]);
     
+            if (array_key_exists('requester_events', $validated)) {
+                $validated['requester_events'] = array_values(array_unique($validated['requester_events'] ?? [])) ?: null;
+            }
+
             // Remove empty role IDs
             foreach (preg_grep('/^ping_role_/', array_keys($validated)) as $field) {
                 if (isset($validated[$field]) && empty(trim($validated[$field]))) {
@@ -455,9 +462,15 @@ class BlueprintSettingsController extends Controller
                 'ping_role_stock_low' => 'nullable|string|max:50',
                 'ping_role_stock_summary' => 'nullable|string|max:50',
                 'ping_role_plugin_health' => 'nullable|string|max:50',
+                'requester_events' => 'nullable|array',
+                'requester_events.*' => Rule::in(\BlueprintManager\Models\WebhookConfig::REQUESTER_EVENTS),
                 'enabled' => 'required|boolean',
             ]);
     
+            if (array_key_exists('requester_events', $validated)) {
+                $validated['requester_events'] = array_values(array_unique($validated['requester_events'] ?? [])) ?: null;
+            }
+
             // Remove empty role IDs
             foreach (preg_grep('/^ping_role_/', array_keys($validated)) as $field) {
                 if (isset($validated[$field]) && empty(trim($validated[$field]))) {

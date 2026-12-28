@@ -7,6 +7,7 @@ use BlueprintManager\Console\Commands\StockSummaryCommand;
 use BlueprintManager\Console\Commands\SyncCommand;
 use BlueprintManager\Database\Seeders\ScheduleSeeder;
 use BlueprintManager\Services\BlueprintAccessService;
+use BlueprintManager\Services\LibraryStockService;
 use Illuminate\Support\Facades\Gate;
 use Seat\Services\AbstractSeatPlugin;
 
@@ -114,6 +115,8 @@ class BlueprintManagerServiceProvider extends AbstractSeatPlugin
     {
         // One per request, so who is named on a programme is read once.
         $this->app->scoped(BlueprintAccessService::class);
+        // Shared, so a basket with many lines reads a big library once.
+        $this->app->scoped(LibraryStockService::class);
 
         // Register sidebar configuration
         $this->mergeConfigFrom(__DIR__ . '/Config/Menu/package.sidebar.php', 'package.sidebar');

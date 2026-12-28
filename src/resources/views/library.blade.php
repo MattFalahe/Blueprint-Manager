@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.blueprint_library'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=10">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
 @endpush
 
 @section('full')
@@ -94,6 +94,7 @@
                                     <th>{{ trans('blueprint-manager::common.te') }}</th>
                                     <th>{{ trans('blueprint-manager::common.runs') }}</th>
                                     <th>{{ trans('blueprint-manager::common.stock') }}</th>
+                                    <th title="{{ trans('blueprint-manager::common.est_price_help') }}">{{ trans('blueprint-manager::common.est_price') }}</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -140,6 +141,34 @@
 </div>
 
 </div>
+
+@if($canRequest)
+<div class="modal fade blueprint-manager-wrapper" id="buildModal" tabindex="-1" role="dialog" aria-labelledby="buildTitle">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <form class="modal-content" id="buildForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="buildTitle"></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="{{ trans('blueprint-manager::common.close') }}"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="build-asks">
+                    <label>{{ trans('blueprint-manager::basket.build.units') }} <input type="number" id="buildUnits" class="form-control form-control-sm" min="1" max="10000" value="1" required></label>
+                    <label>{{ trans('blueprint-manager::basket.build.me') }} <input type="number" id="buildMe" class="form-control form-control-sm" min="0" max="10" required></label>
+                    <label>{{ trans('blueprint-manager::basket.build.parts_me') }} <input type="number" id="buildPartsMe" class="form-control form-control-sm" min="0" max="10" value="10" required></label>
+                </div>
+                <p class="text-muted">{{ trans('blueprint-manager::basket.build.help') }}</p>
+                <div class="table-responsive"><table class="table build-lines"><tbody id="buildLines"></tbody></table></div>
+                <p class="text-muted mb-0" id="buildReacted"></p>
+            </div>
+            <div class="modal-footer">
+                <span class="build-total" id="buildTotal"></span>
+                <button type="button" class="btn btn-bp-secondary" data-dismiss="modal">{{ trans('blueprint-manager::basket.build.close') }}</button>
+                <button type="submit" class="btn btn-bp-primary" id="buildAdd" disabled><i class="fas fa-plus"></i> <span></span></button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('javascript')
@@ -151,7 +180,7 @@
         'empty', 'empty_search', 'failed', 'mine', 'baskets', 'pending',
     ])->mapWithKeys(fn ($key) => [$key => trans('blueprint-manager::common.library_js.' . $key)]);
 @endphp
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=1"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=2"></script>
 <script>
 $(document).ready(function() {
     const text = @json($libraryText);
@@ -202,7 +231,8 @@ $(document).ready(function() {
             { data: 'me', render: levelCell },
             { data: 'te', render: levelCell },
             { data: 'runs', render: (runs, type) => type === 'display' ? runsCell(runs) : (runs.length ? runs[runs.length - 1] : -1) },
-            { data: 'free', render: (free, type, row) => type === 'display' ? stockCell(row) : free }
+            { data: 'free', render: (free, type, row) => type === 'display' ? stockCell(row) : free },
+            { data: 'prices', render: (prices, type, row) => type === 'display' ? priceCell(row) : (prices.length ? prices[0] : Infinity) }
         ]
     });
 
@@ -221,6 +251,15 @@ $(document).ready(function() {
     function runsCell(runs) {
         if (!runs.length) return '<span class="text-muted">-</span>';
         return runs.length > 3 ? runs[0] + '-' + runs[runs.length - 1] : runs.join(', ');
+    }
+
+    function priceCell(row) {
+        if (!row.prices.length) return priceOf(null);
+        const [low, high] = [row.prices[0], row.prices[row.prices.length - 1]];
+        if (high === 0) return priceOf(0);
+        const range = low === high ? BP.shortIsk(low) : BP.shortIsk(low) + ' - ' + BP.shortIsk(high);
+        return '<span class="text-nowrap" title="' + escapeHtml(low === high ? BP.isk(low) : BP.isk(low) + ' - ' + BP.isk(high)) + '">'
+            + escapeHtml(row.copies ? range : BP.fill(basketText.from, { price: range })) + '</span>';
     }
 
     function badge(kind, line, title) {
@@ -277,12 +316,13 @@ $(document).ready(function() {
                 + '<td>' + escapeHtml(variant.original ? text.original : sayCount('runs', variant.runs)) + '</td>'
                 + '<td>' + stock.join(' ') + '</td>'
                 + '<td class="text-muted">' + variant.containers.map(escapeHtml).join(', ') + '</td>'
-                + (canRequest && library.programme ? '<td>' + (variant.original ? '' : priceOf(variant.price)) + '</td>' : '')
+                + '<td>' + (variant.original ? '' : priceOf(variant.price)) + '</td>'
                 + (taking() ? '<td>' + takeForm(row, variant) + '</td>' : '')
                 + '</tr>';
         });
         html += '</tbody></table>';
         if (taking() && row.order) html += orderForm(row);
+        if (taking() && row.parts) html += '<div class="library-build"><button type="button" class="btn btn-sm btn-bp-secondary build-open" data-type="' + row.id + '"><i class="fas fa-sitemap"></i> ' + escapeHtml(basketText.build) + '</button></div>';
 
         row.jobs.forEach(function(job) {
             const done = Math.min(100, Math.max(0, Math.round((Date.now() / 1000 - job.start) / Math.max(1, job.end - job.start) * 100)));
@@ -304,7 +344,8 @@ $(document).ready(function() {
     }
 
     function priceOf(price) {
-        return price === null || price === undefined ? '<span class="text-muted">' + escapeHtml(basketText.on_request) + '</span>' : escapeHtml(BP.isk(price));
+        if (price === null || price === undefined) return '<span class="text-muted">' + escapeHtml(basketText.on_request) + '</span>';
+        return price === 0 ? '<span class="price-free">' + escapeHtml(basketText.free) + '</span>' : escapeHtml(BP.isk(price));
     }
 
     function takeForm(row, variant) {
@@ -322,16 +363,21 @@ $(document).ready(function() {
             + '<label>' + escapeHtml(basketText.copies) + ' <input type="number" class="form-control form-control-sm" name="quantity" value="1" min="1" max="1000" required></label>'
             + '<label>' + escapeHtml(basketText.runs_each) + ' <input type="number" class="form-control form-control-sm" name="runs" value="1" min="1"' + (order.max ? ' max="' + order.max + '"' : '') + ' required></label>'
             + (order.max ? '<span class="text-muted">' + escapeHtml(BP.fill(basketText.most_runs, { max: order.max })) + '</span>' : '')
-            + (library.programme ? '<span class="library-estimate">' + estimate(order, 1, 1) + '</span>' : '')
+            + '<span class="library-estimate">' + estimate(order, 1, 1) + '</span>'
             + '<button type="submit" class="btn btn-sm btn-bp-secondary"><i class="fas fa-copy"></i> ' + escapeHtml(basketText.order) + '</button></form>';
     }
 
     // Only a preview. The basket shows the price the server worked out.
-    function estimate(order, copies, runs) {
-        if (order.percent === null) return priceOf(null);
+    function estimated(order, copies, runs) {
+        if (library.free) return 0;
+        if (order.percent === null) return null;
         const step = Math.max(1, library.programme.step);
         const one = (order.per_copy + runs * order.per_run) * order.percent / 100;
-        return priceOf(one > 0 ? copies * Math.max(1, Math.round(one / step)) * step : 0);
+        return one > 0 ? copies * Math.max(1, Math.round(one / step)) * step : 0;
+    }
+
+    function estimate(order, copies, runs) {
+        return priceOf(estimated(order, copies, runs));
     }
 
     $('#libraryTable tbody').on('input', '.library-order input', function() {
@@ -390,6 +436,8 @@ $(document).ready(function() {
         // Nothing on the shelves, only an original to copy: its levels then.
         const levels = field => variants.length ? variants.map(v => v[field]) : [type.order[field]];
         const range = field => [Math.min(...levels(field)), Math.max(...levels(field))];
+        // With no copy to price, what a new one with a single run would cost.
+        const prices = copies.length ? copies.map(variant => variant.price) : (type.order ? [estimated(type.order, 1, 1)] : []);
 
         return {
             id: type.id,
@@ -397,6 +445,8 @@ $(document).ready(function() {
             jobs: type.jobs,
             variants: variants,
             order: type.order,
+            parts: type.parts,
+            prices: prices.includes(null) ? [] : prices.sort((a, b) => a - b),
             low: type.low,
             mine: sum(copies, 'mine'),
             baskets: sum(copies, 'baskets'),
@@ -582,7 +632,7 @@ $(document).ready(function() {
 
     function total() {
         const place = basket.destinations.find(place => String(place.id) === $('#basketDestination').val());
-        $('#basketTotal').html(basket.total === null ? escapeHtml(basketText.on_request) : escapeHtml(BP.isk(basket.total + (place ? place.fee : 0))));
+        $('#basketTotal').html(priceOf(basket.total === null ? null : basket.total + (place ? place.fee : 0)));
     }
 
     let expired = false;
@@ -625,6 +675,86 @@ $(document).ready(function() {
                 refresh();
             })
             .fail(() => loadBasket());
+    });
+
+    // Everything it takes to build something. The server works the list out
+    // again whenever a number or a tick changes.
+    let build = null;
+
+    $('#libraryTable tbody').on('click', '.build-open', function() {
+        const type = library.types.find(type => type.id === $(this).data('type'));
+        build = { type: type.id, skip: new Set(), copies: [], asked: 0 };
+        $('#buildTitle').text(BP.fill(basketText.build_title, { name: type.name }));
+        $('#buildUnits').val(1);
+        $('#buildMe').val('');
+        $('#buildPartsMe').val(10);
+        $('#buildLines').empty();
+        $('#buildReacted').hide();
+        $('#buildModal').appendTo('body').modal('show');
+        planBuild();
+    });
+
+    function planBuild() {
+        const asked = ++build.asked;
+        const about = build;
+        $('#buildAdd').prop('disabled', true);
+        $('#buildModal').addClass('build-loading');
+
+        const ask = { units: $('#buildUnits').val(), parts_me: $('#buildPartsMe').val(), skip: [...build.skip] };
+
+        // Left out the first time: the server answers with the best there is.
+        if ($('#buildMe').val() !== '') ask.me = $('#buildMe').val();
+
+        return BP.send('GET', basketUrl.replace('__CORP__', corporation) + '/build/' + build.type, ask).done(function(plan) {
+            if (about === build && asked === build.asked) showPlan(plan);
+        }).fail(function(xhr) {
+            if (about === build && asked === build.asked) BP.toast('danger', BP.reason(xhr, basketText.failed));
+        });
+    }
+
+    function showPlan(plan) {
+        $('#buildModal').removeClass('build-loading');
+        $('#buildMe').val(plan.me);
+        build.copies = [];
+
+        $('#buildLines').html(plan.lines.map(function(line) {
+            line.copies.forEach(copy => build.copies.push({ type_id: line.type_id, source: copy.source, me: copy.me, te: copy.te, runs: copy.runs, quantity: copy.quantity }));
+            const copies = line.copies.map(copy => '<div>' + escapeHtml(BP.fill(basketText.build_copy, { count: copy.quantity, me: copy.me, te: copy.te, runs: sayCount('runs', copy.runs) })) + ' '
+                + (copy.source === 'order' ? badge('copying', basketText.to_copy) : badge('free', basketText.build_stock)) + '</div>');
+            if (line.missing) copies.push('<div class="build-missing"><i class="fas fa-exclamation-triangle"></i> ' + escapeHtml(BP.fill(line.missing === 1 ? basketText.build_missing_one : basketText.build_missing, { count: line.missing }))
+                + (line.best === null ? '' : ' ' + escapeHtml(BP.fill(basketText.build_lower, { me: line.best }))) + '</div>');
+            const prices = line.copies.map(copy => copy.price);
+
+            return '<tr' + (line.skipped ? ' class="build-skipped"' : '') + '>'
+                + '<td><input type="checkbox" id="build-' + line.type_id + '" data-type="' + line.type_id + '"' + (line.skipped ? '' : ' checked') + '></td>'
+                + '<td><label for="build-' + line.type_id + '">' + escapeHtml(line.name) + '</label><div class="text-muted">' + escapeHtml(BP.fill(line.runs === 1 ? basketText.build_runs_one : basketText.build_runs, { count: line.runs })) + '</div></td>'
+                + '<td>' + copies.join('') + '</td>'
+                + '<td class="text-right text-nowrap">' + (prices.length ? priceOf(prices.includes(null) ? null : prices.reduce((total, price) => total + price, 0)) : '') + '</td></tr>';
+        }).join(''));
+
+        $('#buildReacted').toggle(plan.reacted.length > 0).text(BP.fill(basketText.build_reacted, { names: plan.reacted.join(', ') }));
+        $('#buildTotal').html(plan.copies ? escapeHtml(basketText.build_total) + ': <strong>' + priceOf(plan.total) + '</strong>' : '');
+        $('#buildAdd').prop('disabled', !plan.copies).find('span').text(plan.copies ? BP.fill(plan.copies === 1 ? basketText.build_add_one : basketText.build_add, { count: plan.copies }) : basketText.build_nothing);
+    }
+
+    let typing = null;
+    $('#buildModal').on('input', '.build-asks input', function() {
+        clearTimeout(typing);
+        // The list on screen no longer fits the numbers above it.
+        $('#buildAdd').prop('disabled', true);
+        if (this.value === '' || !this.checkValidity()) return;
+        typing = setTimeout(planBuild, 300);
+    }).on('change', '#buildLines input', function() {
+        this.checked ? build.skip.delete($(this).data('type')) : build.skip.add($(this).data('type'));
+        planBuild();
+    });
+    $('#buildForm').on('submit', function(event) {
+        event.preventDefault();
+        if ($('#buildAdd').prop('disabled')) return;
+        changeBasket('POST', '/build', { copies: build.copies }, basketText.build_added, $('#buildAdd'))
+            .done(() => $('#buildModal').modal('hide'))
+            // Somebody was quicker, so the list has to be worked out again.
+            .fail(planBuild);
     });
 
     // Load the stock again and leave the page where it is, open rows included.

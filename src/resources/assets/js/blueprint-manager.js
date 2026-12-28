@@ -18,6 +18,11 @@ window.BlueprintManager = (function($) {
         return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' ISK';
     }
 
+    // For lists, where the exact figure sits in the tooltip.
+    function shortIsk(value) {
+        return Number(value).toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 2 }) + ' ISK';
+    }
+
     function when(seconds) {
         return seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
     }
@@ -66,5 +71,5 @@ window.BlueprintManager = (function($) {
         });
     }
 
-    return { esc, fill, isk, when, reason, send, toast, copy, search };
+    return { esc, fill, isk, shortIsk, when, reason, send, toast, copy, search };
 })(jQuery);

@@ -105,7 +105,7 @@ class ContractTracker
             $flags = $this->flags($order, $contract, $standing);
 
             if ($order->stage !== Order::CONTRACT_SENT || $order->contract_id !== (int) $contract->contract_id || $flags != ($order->flags_json ?? [])) {
-                $order = $this->orders->contractSent($order, (int) $contract->contract_id, $flags, (int) $contract->issuer_id);
+                $order = $this->orders->contractSent($order, (int) $contract->contract_id, $flags, (int) $contract->issuer_id, $finished === null);
             }
 
             if ($finished) {

@@ -39,6 +39,18 @@ Route::group([
         'middleware' => 'can:blueprint-manager.request',
     ]);
 
+    Route::get('/basket/{corporationId}/build/{typeId}', [
+        'as' => 'blueprint-manager.basket.plan',
+        'uses' => 'BasketController@plan',
+        'middleware' => 'can:blueprint-manager.request',
+    ]);
+
+    Route::post('/basket/{corporationId}/build', [
+        'as' => 'blueprint-manager.basket.build',
+        'uses' => 'BasketController@addAll',
+        'middleware' => 'can:blueprint-manager.request',
+    ]);
+
     Route::put('/basket/{corporationId}/lines/{lineId}', [
         'as' => 'blueprint-manager.basket.update',
         'uses' => 'BasketController@update',

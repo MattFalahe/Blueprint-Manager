@@ -26,7 +26,8 @@ class OrderService
     public function __construct(
         private HoldService $holds,
         private RequestEvents $events,
-        private DiscordNotificationService $discord
+        private DiscordNotificationService $discord,
+        private RequesterMessages $requester
     ) {
     }
 
@@ -96,7 +97,7 @@ class OrderService
             if ($left->isEmpty()) {
                 $order->update(['stage' => Order::REJECTED, 'response_notes' => $notes]);
             } else {
-                $order->total = $left->contains(fn ($line) => $line->price === null) || $order->programme_id === null
+                $order->total = $left->contains(fn ($line) => $line->price === null)
                     ? null
                     : $left->sum('price') + $order->hauling_fee;
                 $order->save();
@@ -106,7 +107,7 @@ class OrderService
             return $line->newCollection([$line]);
         });
 
-        $this->tell('rejected', $order, $lines, $actor, $notes);
+        $this->tell('rejected', $order, $lines, $actor, $notes, $lineId);
 
         return $order;
     }
@@ -145,7 +146,7 @@ class OrderService
             return collect();
         });
 
-        $this->discord->notifyOrder($order, 'ready');
+        $this->tellReady($order);
 
         return $order;
     }
@@ -172,8 +173,10 @@ class OrderService
 
     /**
      * The contract is out. Making it is as good as an approval.
+     *
+     * @param  bool  $waiting  whether it can still be accepted
      */
-    public function contractSent(Order $order, int $contractId, array $flags, ?int $issuer): Order
+    public function contractSent(Order $order, int $contractId, array $flags, ?int $issuer, bool $waiting = true): Order
     {
         $before = $order->flags_json ?? [];
 
@@ -188,6 +191,9 @@ class OrderService
 
         if (array_diff_key($flags, $before) !== []) {
             $this->discord->notifyOrder($order, 'contract_flagged');
+        }
+        if ($waiting) {
+            $this->requester->tell('contract_sent', $order, $this->accepted($order), null, $contractId);
         }
 
         return $order;
@@ -230,7 +236,7 @@ class OrderService
         });
 
         if ($wasMaking) {
-            $this->discord->notifyOrder($order, 'ready');
+            $this->tellReady($order);
         }
 
         return $order;
@@ -294,7 +300,18 @@ class OrderService
         });
     }
 
-    private function tell(string $what, Order $order, $lines, ?int $actor, ?string $notes): void
+    private function accepted(Order $order)
+    {
+        return $order->lines()->where('status', '<>', 'rejected')->get();
+    }
+
+    private function tellReady(Order $order): void
+    {
+        $this->discord->notifyOrder($order, 'ready');
+        $this->requester->tell('ready', $order, $this->accepted($order));
+    }
+
+    private function tell(string $what, Order $order, $lines, ?int $actor, ?string $notes, ?int $about = null): void
     {
         foreach ($lines as $line) {
             $this->events->publish($what, $line, $actor);
@@ -302,6 +319,7 @@ class OrderService
 
         if ($lines->isNotEmpty()) {
             $this->discord->notifyOrder($order, $what, ['lines' => $lines, 'actor' => $actor, 'notes' => $notes]);
+            $this->requester->tell($what, $order, $lines, $notes, $about);
         }
     }
 }

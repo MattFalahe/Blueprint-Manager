@@ -130,7 +130,7 @@ return [
         'intro' => 'Members send their requests to you. From the first look to the contract it goes like this:',
         'steps' => [
             '<strong>Open Requests</strong> and pick <strong>Everyone\'s</strong>. It lists the open ones, and the <strong>To check</strong> filter shows contracts that need a look.',
-            '<strong>Look at the price.</strong> It comes from your corporation\'s programme. If it says on request, agree it with the member.',
+            '<strong>Look at the price.</strong> It comes from your corporation\'s programme, and says free if copies cost nothing. If it says on request, no price covers the blueprint, so agree it with the member.',
             '<strong>Approve it.</strong> Copies from stock are already set aside. For the rest, start the copy jobs.',
             '<strong>Make the contract</strong> once it says Ready to contract. The request shows who it goes to, for how much, and the key for the description.',
             '<strong>Leave the rest to the plugin.</strong> It finds the contract by its key and marks the request delivered when it\'s accepted.',
@@ -152,8 +152,9 @@ return [
     'feat_req_1' => '<strong>One Basket, One Request:</strong> Add copies from the library and send them together <span class="badge badge-success">NEW</span>',
     'feat_req_2' => '<strong>Held for You:</strong> Copies in a basket or a sent request can\'t be taken by someone else <span class="badge badge-success">NEW</span>',
     'feat_req_3' => '<strong>Order Copies:</strong> Ask for copies of an original the library shows, with the runs you need <span class="badge badge-success">NEW</span>',
-    'feat_req_4' => '<strong>Prices and Delivery:</strong> A programme sets prices by blueprint tree branch, and fees for the places you deliver to <span class="badge badge-success">NEW</span>',
+    'feat_req_4' => '<strong>Prices and Delivery:</strong> Copies are free, or the library shows an estimated price for each blueprint. Places you deliver to can have a fee <span class="badge badge-success">NEW</span>',
     'feat_req_5' => '<strong>Contract Checks:</strong> The contract is found by the request\'s key, checked, and marks the request delivered <span class="badge badge-success">NEW</span>',
+    'feat_req_6' => '<strong>Build Lists:</strong> Add a blueprint together with every component blueprint it takes to build it, with the runs worked out from the ME you expect <span class="badge badge-success">NEW</span>',
 
     'notifications_features' => 'Notifications',
     'feat_notif_1' => '<strong>Rich Embeds:</strong> Color-coded Discord/Slack messages',
@@ -197,6 +198,7 @@ return [
     'bp_detail_3' => '<strong>Time Efficiency:</strong> TE level (0-20)',
     'bp_detail_4' => '<strong>Runs:</strong> Number of runs on each copy',
     'bp_detail_5' => '<strong>Stock:</strong> How many are free and how many are in a job. Running research and copy jobs are listed underneath.',
+    'bp_detail_6' => '<strong>Price:</strong> What a copy is estimated to cost, or that it\'s free. In the list, <strong>Est. price</strong> is the range over the copies in stock. It says on request where no price covers the blueprint.',
     
     'auto_update' => 'Auto-Update',
     'auto_update_desc' => 'Blueprint data automatically updates when SeAT syncs with ESI. New blueprints, research changes, and moved items appear after the next sync.',
@@ -497,7 +499,16 @@ return [
             'Copies in your basket are held for 30 minutes, or as long as the programme says. Others see them as "in a basket" and can\'t take them.',
             'When the time runs out, the copies are free again but the basket stays. Sending it holds them again, if they are still there.',
             'Once sent, copies stay set aside until the request is delivered, rejected or cancelled.',
-            'The price is fixed when you send. <strong>Price on request</strong> means the manager agrees it with you.',
+            'The price is an estimate until you send, and fixed from then on. If the corporation doesn\'t charge, it says free. <strong>Price on request</strong> means the manager agrees it with you.',
+        ],
+        'build_title' => 'Everything needed to build something',
+        'build' => [
+            'Open a blueprint and press <strong>Add everything needed to build it</strong>. For a Rorqual that\'s its own blueprint and the 19 component blueprints under it.',
+            'Say how many you want to build and the ME you expect. A lower ME needs more materials, so more runs of the components.',
+            'Free copies with enough runs and at least that ME are picked first. What\'s left is asked for as new copies, if the corporation has the original and takes orders for it.',
+            'Untick what you already have. Anything only that part needed goes with it.',
+            'Nothing is asked for yet: the list goes in your basket, and you can still change it there.',
+            'Bonuses of the structure and its rigs aren\'t counted, so with them you need a little less. Things made in reactions are named under the list, since their formulas can\'t be copied.',
         ],
         'stages_title' => 'What the stages mean',
         'stages' => [
@@ -533,16 +544,25 @@ return [
             '<strong>Plugin health:</strong> for whoever looks after SeAT. It says what looks set up but won\'t work: a deleted webhook, a container name that matches nothing, a contract character without a token, or notifications that can never go off. It comes when the list changes, weekly while something is open, and once when all is fixed.',
             'The last five are new in 3.0 and off until you tick them on a webhook in Settings.',
         ],
+        'requester_title' => 'Telling whoever made the request',
+        'requester' => [
+            '<strong>A mention in the channel:</strong> on a webhook, tick <strong>Also mention whoever made the request</strong> under approved, rejected, fulfilled, copies ready or contract needs a look.',
+            '<strong>A private message:</strong> under <strong>Programmes & Prices → Private messages</strong>, tick the steps SeAT Connector\'s Discord bot should tell them about. Each step is sent once.',
+            'Both are off until you tick them, and both need <strong>SeAT Connector</strong>. Members have to link their Discord account there. Anyone who hasn\'t is skipped, and the channel message goes out without a mention.',
+            'Someone who takes no private messages from your Discord server doesn\'t get them. Nothing else is held up by that.',
+        ],
     ],
 
     'programmes_help' => [
         'title' => 'Programmes & Prices',
-        'intro' => 'A programme is how a corporation hands out its copies. You don\'t need one to take requests, but prices, delivery, minimums and contract checks need it.',
+        'intro' => 'A programme is how a corporation hands out its copies. You don\'t need one to take requests, but prices, delivery, minimums and contract checks need it. Without one, copies are free.',
         'setup' => [
             'Open <strong>Programmes & Prices</strong> and start one for your corporation. This needs the Admin permission.',
             'Pick who the contracts come from: the corporation, or one character whose token SeAT has.',
+            'Decide whether copies cost something. With <strong>Charge for copies</strong> on, the library shows an estimated price for every blueprint. Off, it says they\'re free, and your price classes are kept for later. <span class="badge badge-success">NEW</span>',
             'Add price classes and pick the branches of the blueprint tree each one covers. Tick one class as the default for everything else.',
             'Add the places you deliver to, with a fee per request.',
+            'Under <strong>Private messages</strong>, tick what requesters should be told on Discord. It needs SeAT Connector and its bot. <span class="badge badge-success">NEW</span>',
             'Decide what can be ordered. By default that\'s only blueprints the library shows an original of, so members don\'t learn what else you own.',
         ],
         'price_title' => 'How a price is worked out',
@@ -551,6 +571,8 @@ return [
             'A price set for a single blueprint goes first, then the class on the closest branch, then the default class.',
             'ME 10 and TE 20 are 100%. Lower levels follow a straight line down to 50%, and you can change the end of the line or any level on it.',
             'A sent request keeps its price when you change yours.',
+            'Prices only count while <strong>Charge for copies</strong> is on. The most runs of a class count either way.',
+            'A blueprint no class covers has its price on request, so tick a default class.',
         ],
         'people_title' => 'Who can do what',
         'people' => [

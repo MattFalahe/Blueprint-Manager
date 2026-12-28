@@ -3,9 +3,12 @@
 namespace BlueprintManager\Http\Controllers;
 
 use BlueprintManager\Exceptions\Refused;
+use BlueprintManager\Models\BasketLine;
 use BlueprintManager\Services\BasketService;
+use BlueprintManager\Services\BuildList;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 
 class BasketController extends Controller
 {
@@ -48,6 +51,54 @@ class BasketController extends Controller
         ]);
 
         $this->baskets->order(auth()->id(), $corporationId, (int) $asked['type_id'], (int) $asked['quantity'], (int) $asked['runs']);
+
+        return $this->basket($corporationId);
+    }
+
+    /**
+     * Everything it takes to build something, as it stands now. Nothing is held yet.
+     */
+    public function plan(Request $request, BuildList $builds, int $corporationId, int $typeId)
+    {
+        $this->allow('visible', $corporationId);
+        $asked = $request->validate([
+            'units' => 'required|integer|min:1|max:10000',
+            'me' => 'nullable|integer|min:0|max:10',
+            'parts_me' => 'required|integer|min:0|max:10',
+            'skip' => 'array|max:200',
+            'skip.*' => 'integer',
+        ]);
+
+        return response()->json(['success' => true] + $builds->plan(
+            $corporationId,
+            $typeId,
+            (int) $asked['units'],
+            isset($asked['me']) ? (int) $asked['me'] : null,
+            (int) $asked['parts_me'],
+            array_map('intval', $asked['skip'] ?? [])
+        ));
+    }
+
+    /**
+     * Put the list in the basket the way the member saw it.
+     */
+    public function addAll(Request $request, int $corporationId)
+    {
+        $this->allow('visible', $corporationId);
+        $asked = $request->validate([
+            'copies' => 'required|array|min:1|max:200',
+            'copies.*.type_id' => 'required|integer',
+            'copies.*.source' => ['required', Rule::in([BasketLine::STOCK, BasketLine::ORDER])],
+            'copies.*.me' => 'required|integer|min:0|max:10',
+            'copies.*.te' => 'required|integer|min:0|max:20',
+            'copies.*.runs' => 'required|integer|min:1|max:1000000',
+            'copies.*.quantity' => 'required|integer|min:1|max:1000',
+        ]);
+
+        $this->baskets->addAll(auth()->id(), $corporationId, array_map(
+            fn ($copy) => ['source' => $copy['source']] + array_map('intval', $copy),
+            $asked['copies']
+        ));
 
         return $this->basket($corporationId);
     }
