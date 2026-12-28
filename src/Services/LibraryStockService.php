@@ -59,7 +59,7 @@ class LibraryStockService
         $types = $scope === Programme::ORDER_ALL ? array_merge($library['types'], $library['unseen']) : $library['types'];
 
         foreach ($types as &$type) {
-            $master = $scope === Programme::ORDER_NONE ? null : ($library['masters'][$type['id']] ?? null);
+            $master = $this->master($library, $type['id'], $type['variants'], $scope);
             $rates = $prices->rates($type['id']);
             $free = 0;
 
@@ -187,13 +187,34 @@ class LibraryStockService
     public function orderable(int $corporationId, int $typeId, string $scope): ?array
     {
         $library = $this->library($corporationId);
-        $shown = in_array($typeId, array_column($library['types'], 'id'), true);
+        $position = array_search($typeId, array_column($library['types'], 'id'), true);
 
-        if ($scope === Programme::ORDER_NONE || ($scope === Programme::ORDER_SHOWN && !$shown)) {
+        return $this->master($library, $typeId, $position === false ? [] : $library['types'][$position]['variants'], $scope);
+    }
+
+    /**
+     * Copies on show don't mean the original is. Unless the programme offers
+     * every original, one the library hides must not show here either, nor
+     * lend its levels to a worse one that is on show.
+     *
+     * @return array{me: int, te: int}|null
+     */
+    private function master(array $library, int $typeId, array $variants, string $scope): ?array
+    {
+        if ($scope === Programme::ORDER_NONE || !isset($library['masters'][$typeId])) {
             return null;
         }
 
-        return $library['masters'][$typeId] ?? null;
+        if ($scope === Programme::ORDER_ALL) {
+            return $library['masters'][$typeId];
+        }
+
+        $shown = array_map(
+            fn ($variant) => ['me' => $variant['me'], 'te' => $variant['te']],
+            array_filter($variants, fn ($variant) => $variant['original'])
+        );
+
+        return $shown === [] ? null : max($shown);
     }
 
     /**
