@@ -37,7 +37,7 @@ class DiscordNotificationService
 
             $fields = [
                 $this->blueprintsField($about['lines'] ?? $order->lines()->where('status', '<>', 'rejected')->get()),
-                $this->field('Requested by', $order->character->name ?? 'Unknown', true),
+                $this->field('Requested by', $order->requester() . ($order->from_shop ? ' (public shop)' : ''), true),
                 $this->field('Corporation', $order->corporation->name ?? 'Unknown', true),
                 $this->priceField($order),
             ];
@@ -46,7 +46,8 @@ class DiscordNotificationService
                 $fields[] = $this->placeField($order);
             }
             if ($action === 'created' && $order->notes) {
-                $fields[] = $this->field('Notes', $order->notes);
+                // A stranger could hide an address behind a harmless looking link.
+                $fields[] = $this->field('Notes', $order->user_id === Order::GUEST ? str_replace('](', '] (', $order->notes) : $order->notes);
             }
             if (!empty($about['actor'])) {
                 $fields[] = $this->field($this->getResponderLabel($action), DB::table('character_infos')->where('character_id', $about['actor'])->value('name') ?? 'Unknown');

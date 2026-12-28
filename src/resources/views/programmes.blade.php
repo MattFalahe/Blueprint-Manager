@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=13">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=14">
 @endpush
 
 @section('full')
@@ -125,6 +125,43 @@
                         <button type="submit" class="btn btn-bp-secondary"><i class="fas fa-plus"></i> {{ $t('add_short') }}</button>
                     </form>
                 </div>
+            </div>
+
+            <div class="card card-dark">
+                <div class="card-header"><h3 class="card-title"><i class="fas fa-store"></i> {{ $t('shop') }}</h3></div>
+                <form class="card-body" id="shopForm">
+                    <p class="text-muted">{{ $t('shop_help') }}</p>
+                    <div class="info-banner" id="shopState"></div>
+                    <div class="custom-control custom-switch mb-3">
+                        <input type="checkbox" class="custom-control-input" id="shopEnabled">
+                        <label class="custom-control-label" for="shopEnabled">{{ $t('shop_enabled') }}</label>
+                    </div>
+                    <div class="form-group">
+                        <label for="shopSlug">{{ $t('shop_address') }}</label>
+                        <div class="input-group input-group-bp-styled">
+                            <div class="input-group-prepend"><span class="input-group-text">/blueprints/</span></div>
+                            <input type="text" id="shopSlug" class="form-control" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9\-]+" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group bp-dropdown-holder">
+                        <label for="shopShelves">{{ $t('shop_shelves') }}</label>
+                        <select id="shopShelves" class="form-control" multiple></select>
+                    </div>
+                    <div class="form-group bp-dropdown-holder">
+                        <label for="shopGroups">{{ $t('shop_groups') }}</label>
+                        <select id="shopGroups" class="form-control branch-picker" multiple></select>
+                        <small class="form-text text-muted">{{ $t('shop_groups_help') }}</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="shopTitle">{{ $t('shop_title') }}</label>
+                        <input type="text" id="shopTitle" class="form-control" maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="shopText">{{ $t('shop_text') }}</label>
+                        <textarea id="shopText" class="form-control" rows="3" maxlength="2000"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-bp-primary"><i class="fas fa-save"></i> {{ trans('blueprint-manager::common.save') }}</button>
+                </form>
             </div>
 
             <div class="card card-dark">
@@ -259,7 +296,7 @@
 
 @push('javascript')
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=4"></script>
 <script>
 $(document).ready(function() {
     const BP = window.BlueprintManager;
@@ -297,6 +334,7 @@ $(document).ready(function() {
     $('.branch-picker').html(options).each(function() {
         $(this).select2({ theme: 'bootstrap-5', width: '100%', placeholder: text.pick_branches, closeOnSelect: false, dropdownParent: $(this).closest('.bp-dropdown-holder') });
     });
+    $('#shopShelves').select2({ theme: 'bootstrap-5', width: '100%', placeholder: text.pick_shelves, closeOnSelect: false, dropdownParent: $('#shopShelves').closest('.bp-dropdown-holder') });
     BP.search($('#pIssuerCharacter'), searchUrls.characters, text.pick_character);
     BP.search($('#priceType'), searchUrls.blueprints, text.pick_blueprint);
     if (isAdmin) BP.search($('#memberPick'), searchUrls.members, text.pick_member);
@@ -314,6 +352,20 @@ $(document).ready(function() {
     const removeButton = (kind, id) => '<button type="button" class="btn btn-sm btn-link text-danger row-remove" data-kind="' + kind + '" data-id="' + id + '" title="' + esc(text.remove) + '" aria-label="' + esc(text.remove) + '"><i class="fas fa-trash"></i></button>';
     const emptyRow = (columns, line) => '<tr><td colspan="' + columns + '" class="text-muted">' + esc(line) + '</td></tr>';
 
+    function showShop(shop) {
+        $('#shopEnabled').prop('checked', shop.enabled);
+        $('#shopSlug').val(shop.slug || '').attr('placeholder', shop.suggested);
+        $('#shopShelves').html(shop.choices.map(name => new Option(name, name))).val(shop.shelves).trigger('change');
+        $('#shopGroups').val(shop.groups.map(String)).trigger('change');
+        $('#shopTitle').val(shop.title || '');
+        $('#shopText').val(shop.text || '');
+
+        const open = shop.enabled && programme.enabled;
+        const state = !open ? (shop.enabled ? text.shop_stopped : text.shop_closed) : shop.copies ? text.shop_open : text.shop_bare;
+        $('#shopState').html('<i class="fas ' + (open && shop.copies ? 'fa-check-circle' : 'fa-info-circle') + '"></i> ' + esc(BP.fill(state, { copies: shop.copies, blueprints: shop.blueprints }))
+            + (shop.url ? '<div><a href="' + esc(shop.url) + '" target="_blank" rel="noopener">' + esc(shop.url) + '</a> <button type="button" class="btn btn-link btn-sm p-0" id="shopCopy">' + esc(text.shop_copy) + '</button></div>' : ''));
+    }
+
     function show(fresh) {
         programme = fresh;
         $('#programme').show();
@@ -329,6 +381,8 @@ $(document).ready(function() {
         $('#pHold').val(programme.hold_minutes);
         $('#pStep').val(programme.price_step);
         $('#pBaseline').val((programme.baseline_groups || []).map(String)).trigger('change');
+
+        showShop(programme.shop);
 
         $('.message-event').each(function() {
             this.checked = (programme.dm_events || []).includes(this.value);
@@ -417,6 +471,21 @@ $(document).ready(function() {
         if (!$('#priceType').val()) return BP.toast('danger', text.pick_blueprint);
         change('POST', '/prices', { type_id: Number($('#priceType').val()), per_copy: number('#priceCopy'), per_run: number('#priceRun'), max_runs: number('#priceMax') }, text.saved)
             .done(() => { this.reset(); $('#priceType').empty(); });
+    });
+    $('#shopEnabled').on('change', function() {
+        if (this.checked && !$('#shopSlug').val()) $('#shopSlug').val(programme.shop.suggested);
+    });
+    $('#shopState').on('click', '#shopCopy', () => BP.copy(programme.shop.url));
+    $('#shopForm').on('submit', function(event) {
+        event.preventDefault();
+        change('PUT', '/shop', {
+            shop_enabled: $('#shopEnabled').is(':checked'),
+            shop_slug: $('#shopSlug').val().trim(),
+            shop_title: $('#shopTitle').val(),
+            shop_text: $('#shopText').val(),
+            shop_shelves: $('#shopShelves').val() || [],
+            shop_groups: ($('#shopGroups').val() || []).map(Number)
+        }, text.saved);
     });
     $('#destinationForm').on('submit', function(event) {
         event.preventDefault();

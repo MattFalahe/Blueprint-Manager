@@ -155,6 +155,7 @@ return [
     'feat_req_4' => '<strong>Prices and Delivery:</strong> Copies are free, or the library shows an estimated price for each blueprint. Copies are picked up or delivered at places you set, with a fee for hauling <span class="badge badge-success">NEW</span>',
     'feat_req_5' => '<strong>Contract Checks:</strong> The contract is found by the request\'s key, checked, and marks the request delivered <span class="badge badge-success">NEW</span>',
     'feat_req_6' => '<strong>Build Lists:</strong> Add a blueprint together with every component blueprint it takes to build it, with the runs worked out from the ME you expect <span class="badge badge-success">NEW</span>',
+    'feat_req_7' => '<strong>Public Shop:</strong> A corporation can sell or hand out picked copies on a page that needs no SeAT account <span class="badge badge-success">NEW</span>',
 
     'notifications_features' => 'Notifications',
     'feat_notif_1' => '<strong>Rich Embeds:</strong> Color-coded Discord/Slack messages',
@@ -565,6 +566,16 @@ return [
             'Under <strong>Private messages</strong>, tick what requesters should be told on Discord. It needs SeAT Connector and its bot. <span class="badge badge-success">NEW</span>',
             'Decide what can be ordered. By default that\'s only blueprints the library shows an original of, so members don\'t learn what else you own.',
             'The list at the top shows every programme you can manage, whether it takes requests, and who runs it. <strong>Stop</strong> ends new requests: open ones carry on, everything is kept, and <strong>Start again</strong> brings it back. Only a programme nobody ever requested from can be removed. <span class="badge badge-success">NEW</span>',
+        ],
+        'shop_title' => 'Public shop',
+        'shop_intro' => 'A page anyone with the address can open and order copies from, without a SeAT account. It\'s closed until you open it.',
+        'shop' => [
+            'Give it an address, pick the shelves or branches that are for sale, and switch on <strong>Open the shop</strong>. Visitors see only the free copies you picked, with your prices. Originals, shelf names and everything else stay private.',
+            'A visitor names the EVE character the contract should go to, and the name is checked with EVE. Someone signed in to SeAT orders as their main character.',
+            'A guest\'s order sets nothing aside until a manager approves it, so a stranger can\'t lock up your stock. The request says how many copies are still free. If too few are left, reject that line or wait.',
+            'Approved orders work like any other request: make the contract with the order\'s key in its description. The guest follows it on a page of their own.',
+            'One character can have three open orders, and fifty guest orders can wait at once.',
+            'Stopping a programme closes its shop too.',
         ],
         'price_title' => 'How a price is worked out',
         'price' => [

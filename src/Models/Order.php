@@ -21,6 +21,9 @@ class Order extends Model
     public const REJECTED = 'rejected';
     public const CANCELLED = 'cancelled';
 
+    /** The user id of an order from someone without a SeAT account. */
+    public const GUEST = 0;
+
     /** Sent and not over yet. */
     public const OPEN = [self::SENT, self::APPROVED, self::COPYING, self::READY, self::CONTRACT_SENT];
 
@@ -43,6 +46,7 @@ class Order extends Model
         'contract_id' => 'integer',
         'flags_json' => 'array',
         'cancelled_lines' => 'array',
+        'from_shop' => 'boolean',
         'sent_at' => 'datetime',
         'approved_at' => 'datetime',
         'ready_at' => 'datetime',
@@ -62,6 +66,12 @@ class Order extends Model
     public function character()
     {
         return $this->belongsTo(CharacterInfo::class, 'character_id', 'character_id');
+    }
+
+    /** SeAT may never have heard of a guest's character. */
+    public function requester(): string
+    {
+        return $this->guest_name ?? $this->character->name ?? 'Unknown';
     }
 
     /** The lines of a sent request. */

@@ -133,10 +133,11 @@ class BlueprintStatisticsController extends Controller
     public function getCharacterStats(Request $request)
     {
         $stats = $this->filtered($request, DB::table('blueprint_requests'), 'blueprint_requests.created_at')
-            ->join('character_infos', 'blueprint_requests.character_id', '=', 'character_infos.character_id')
+            ->leftJoin('character_infos', 'blueprint_requests.character_id', '=', 'character_infos.character_id')
             ->select(
                 'blueprint_requests.character_id',
-                'character_infos.name as character_name',
+                // SeAT has no record of most guests of the public shop.
+                DB::raw('MAX(COALESCE(character_infos.name, (SELECT guest_name FROM blueprint_orders WHERE blueprint_orders.id = blueprint_requests.order_id))) as character_name'),
                 DB::raw('COUNT(*) as total_requests'),
                 DB::raw("SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count"),
                 DB::raw("SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_count"),
@@ -146,9 +147,11 @@ class BlueprintStatisticsController extends Controller
                 DB::raw('MAX(blueprint_requests.created_at) as last_request'),
                 DB::raw('MIN(blueprint_requests.created_at) as first_request')
             )
-            ->groupBy('blueprint_requests.character_id', 'character_infos.name')
+            ->groupBy('blueprint_requests.character_id')
             ->orderByDesc('total_requests')
-            ->get();
+            ->get()
+            ->whereNotNull('character_name')
+            ->values();
 
         return response()->json($stats->map(function ($stat) {
             $stat->rejection_rate = $stat->total_requests > 0

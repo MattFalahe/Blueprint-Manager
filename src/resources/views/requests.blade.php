@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.requests'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=13">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=14">
 @endpush
 
 @section('full')
@@ -74,7 +74,7 @@
 @endsection
 
 @push('javascript')
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=4"></script>
 <script>
 $(document).ready(function() {
     const BP = window.BlueprintManager;
@@ -105,7 +105,7 @@ $(document).ready(function() {
         columns: [
             { data: 'sent', render: (sent, type) => type === 'display' ? '<span class="text-nowrap">' + esc(BP.when(sent)) + '</span>' : sent },
             { data: 'lines', render: (lines, type, row) => type === 'display' ? summary(row) : lines.map(line => line.name).join(' ') + ' ' + (row.key || '') },
-            { data: 'character', render: name => esc(name) },
+            { data: 'character', render: (name, type, row) => esc(name) + (type === 'display' && row.shop ? '<div class="text-muted"><i class="fas fa-store"></i> ' + esc(text['shop_' + row.shop]) + '</div>' : '') },
             { data: 'corporation', render: name => esc(name) },
             { data: 'total', className: 'text-right', render: (total, type, row) => type === 'display' ? price(row) : (total || 0) },
             { data: 'stage', render: (stage, type, row) => type === 'display' ? stageBadge(row) : stage }
@@ -164,6 +164,7 @@ $(document).ready(function() {
         if (line.status === 'rejected') state.push('<span class="request-stage stage-rejected">' + esc(stages.rejected) + '</span>' + (line.response ? ' ' + esc(line.response) : ''));
         else if (line.to_make) state.push('<span class="stock-badge stock-copying">' + esc(!OVER.includes(row.stage) && line.held >= line.quantity ? text.copied : text.to_copy) + '</span>'
             + (line.copying && ['sent', 'approved'].includes(row.stage) && line.held < line.quantity ? ' <span class="text-muted">' + esc(BP.fill(text.copy_time, { time: BP.howLong(line.copying) })) + '</span>' : ''));
+        if (line.free !== null) state.push('<span class="' + (line.free < line.quantity ? 'text-danger' : 'text-muted') + '">' + esc(BP.fill(text.shop_free, { free: line.free, count: line.quantity })) + '</span>');
         line.jobs.forEach(function(job) {
             state.push('<div class="text-muted">' + esc(BP.fill(text.job, { copies: job.copies, runs: job.runs, status: jobStates[job.status] || job.status || '?', time: BP.when(job.end) }))
                 + (row.can.jobs ? ' <button type="button" class="btn btn-link btn-sm p-0 unlink-job" data-job="' + job.id + '">' + esc(text.unlink) + '</button>' : '') + '</div>');
@@ -208,6 +209,7 @@ $(document).ready(function() {
             + contractBox(row)
             + '<dl class="request-details">'
             + detail(text.sent, esc(BP.when(row.sent)))
+            + detail(text.through, row.shop ? esc(text['shop_' + row.shop]) : '')
             + detail(text.corporation, esc(row.corporation))
             + detail(row.pickup || !row.destination ? text.pickup_at : text.destination, row.priced ? esc(row.destination || text.pick_up) : '')
             + detail(text.key, row.key ? '<code>' + esc(row.key) + '</code>' : '')

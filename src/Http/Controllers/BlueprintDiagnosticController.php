@@ -6,6 +6,7 @@ use BlueprintManager\Models\BlueprintContainerConfig;
 use BlueprintManager\Models\BlueprintDetectionSettings;
 use BlueprintManager\Models\BlueprintRequest;
 use BlueprintManager\Jobs\SyncRequests;
+use BlueprintManager\Models\Destination;
 use BlueprintManager\Models\DirectMessage;
 use BlueprintManager\Models\Hold;
 use BlueprintManager\Models\Order;
@@ -16,6 +17,7 @@ use BlueprintManager\Services\DiscordMembers;
 use BlueprintManager\Services\OrderService;
 use BlueprintManager\Services\PluginHealth;
 use BlueprintManager\Services\Recipes;
+use BlueprintManager\Services\ShopStock;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -509,6 +511,27 @@ class BlueprintDiagnosticController extends Controller
         ];
     }
 
+    private function shopCheck(Programme $programme): array
+    {
+        if (!$programme->shop_enabled) {
+            return $this->check('Public shop', 'ok', 'Closed');
+        }
+
+        if (!$programme->shopIsOpen()) {
+            return $this->check('Public shop', 'ok', 'Closed while the programme takes no requests');
+        }
+
+        $count = app(ShopStock::class)->count($programme);
+        $waiting = Order::where('programme_id', $programme->id)->where('user_id', Order::GUEST)->where('stage', Order::SENT)->count();
+
+        return $this->check(
+            'Public shop',
+            $count['copies'] === 0 ? 'warn' : 'ok',
+            'Open, ' . $count['copies'] . ' copies for sale, ' . $waiting . ' guest orders waiting',
+            $count['copies'] === 0 ? 'No free copy is on the shelves or branches picked for it, so visitors see an empty shop.' : 'Address: ' . route('blueprint-manager.shop', ['slug' => $programme->shop_slug])
+        );
+    }
+
     private function programmeSection(Programme $programme): array
     {
         $classes = $programme->classes()->get();
@@ -528,6 +551,16 @@ class BlueprintDiagnosticController extends Controller
                 !$programme->charges ? null : ($classes->isEmpty() ? 'Every price is on request.' : ($default ? null : 'No class covers the rest of the tree, so blueprints outside the picked branches have their price on request.'))
             ),
         ];
+
+        $places = Destination::ofProgramme($programme->id)->get();
+        $typed = $places->whereNull('location_id');
+        $checks[] = $this->check(
+            'Pickup and delivery places',
+            'ok',
+            $places->isEmpty() ? 'None, copies are picked up in the hangar' : (string) $places->count(),
+            $typed->isEmpty() ? null : 'Typed in, so contracts are not checked for being made there: ' . $typed->pluck('name')->implode(', ')
+        );
+        $checks[] = $this->shopCheck($programme);
 
         $byCharacter = $programme->contract_issuer === Programme::ISSUER_CHARACTER;
 

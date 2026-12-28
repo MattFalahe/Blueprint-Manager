@@ -37,6 +37,12 @@ class Programme extends Model
         'cheapest_percent',
         'baseline_groups',
         'dm_events',
+        'shop_enabled',
+        'shop_slug',
+        'shop_title',
+        'shop_text',
+        'shop_shelves',
+        'shop_groups',
     ];
 
     protected $attributes = [
@@ -47,6 +53,7 @@ class Programme extends Model
         'hold_minutes' => self::DEFAULT_HOLD_MINUTES,
         'price_step' => 1000,
         'cheapest_percent' => 50,
+        'shop_enabled' => false,
     ];
 
     protected $casts = [
@@ -59,11 +66,20 @@ class Programme extends Model
         'cheapest_percent' => 'float',
         'baseline_groups' => 'array',
         'dm_events' => 'array',
+        'shop_enabled' => 'boolean',
+        'shop_shelves' => 'array',
+        'shop_groups' => 'array',
     ];
 
     public static function ofCorporation(int $corporationId): ?self
     {
         return static::where('corporation_id', $corporationId)->first();
+    }
+
+    /** A stopped programme takes no orders, so its shop is closed too. */
+    public function shopIsOpen(): bool
+    {
+        return $this->enabled && $this->shop_enabled && $this->shop_slug !== null;
     }
 
     public function corporation()

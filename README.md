@@ -34,6 +34,7 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Complete Workflow**: Pending → Approved → Rejected → Fulfilled states
 - **Request Management**: Approve, reject, and fulfill requests with notes
 - **Self-Service**: Users can delete their own pending/rejected requests
+- **Public Shop** (optional): A page where anyone can order the copies you pick, no SeAT account needed. Every order waits for a manager's approval
 - **Request History**: Complete audit trail with filtering and search
 
 ### 🔔 Discord & Slack Notifications
@@ -124,7 +125,7 @@ Access the library from the SeAT sidebar. The main page shows:
 
 ### Programmes & Prices
 
-One programme per corporation, all in one list where you can stop one and start it again with its history: who runs it, who the contracts come from, whether copies cost something, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, pickup and delivery places, and which private messages requesters get. Without a programme, requests still work and copies are free.
+One programme per corporation, all in one list where you can stop one and start it again with its history: who runs it, who the contracts come from, whether copies cost something, price classes on EVE's blueprint tree, prices for single blueprints, ME and TE percentages, pickup and delivery places, a public shop, and which private messages requesters get. Without a programme, requests still work and copies are free.
 
 ### Stock
 

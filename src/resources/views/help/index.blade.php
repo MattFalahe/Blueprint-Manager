@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::help.help_documentation'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=13">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=14">
 <style>
     /* "What's new" — green-accented, list form. Scoped + !important so a
        custom SeAT theme can't wash out the green or the text contrast. */
@@ -190,6 +190,9 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li><i class="fas fa-check-circle"></i> <strong>Know the price first.</strong> A corporation can run a programme with its own managers and delivery places, and decide whether copies cost something. The library shows the estimate for every blueprint, or says they're free.</li>
                     <li><i class="fas fa-check-circle"></i> <strong>Requests keep themselves up to date.</strong> Copy jobs and contracts are matched to the request, and it's marked delivered when the contract is accepted. On Discord, you can hear about each step.</li>
                     @endif
+                    @if($help->isFor('programme'))
+                    <li><i class="fas fa-check-circle"></i> <strong>Open a shop.</strong> Put the copies you pick on a page anyone can order from, with or without a SeAT account. You approve every order.</li>
+                    @endif
                     @if($help->isFor('viewer'))
                     <li><i class="fas fa-check-circle"></i> <strong>See what's running out.</strong> The Stock page shows what's free, set aside and being made, and can warn you when a blueprint runs low.</li>
                     @endif
@@ -347,6 +350,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('blueprint-manager::help.feat_req_4') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_req_5') !!}</li>
                     <li>{!! trans('blueprint-manager::help.feat_req_6') !!}</li>
+                    <li>{!! trans('blueprint-manager::help.feat_req_7') !!}</li>
                 </ul>
                 @endif
                 @if($help->isFor('admin'))
@@ -533,6 +537,17 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! $line !!}</li>
                     @endforeach
                 </ol>
+            </div>
+            @endif
+            @if($help->shows('programmes.shop'))
+            <div class="help-card">
+                <h3><i class="fas fa-store"></i> {{ trans('blueprint-manager::help.programmes_help.shop_title') }} <span class="badge badge-success">NEW</span></h3>
+                <p>{{ trans('blueprint-manager::help.programmes_help.shop_intro') }}</p>
+                <ul>
+                    @foreach(trans('blueprint-manager::help.programmes_help.shop') as $line)
+                    <li>{!! $line !!}</li>
+                    @endforeach
+                </ul>
             </div>
             @endif
             @if($help->shows('programmes.prices'))

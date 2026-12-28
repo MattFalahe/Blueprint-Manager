@@ -51,6 +51,10 @@ class RequestPresenter
                 ? collect($order->cancelled_lines)->map(fn ($line) => $this->line((object) ($line + ['id' => null, 'status' => 'cancelled', 'response_notes' => null]), $names[$line['blueprint_type_id']] ?? null))
                 : $order->lines->map(fn ($line) => $this->line($line, $line->blueprintType->typeName ?? null) + [
                     'held' => (int) ($held[$line->id] ?? 0),
+                    // Nothing is set aside for a guest until it's approved, so whoever approves needs to know it's still there.
+                    'free' => $manages && $order->from_shop && $order->stage === Order::SENT && $line->status === 'pending' && ($held[$line->id] ?? 0) < $line->quantity
+                        ? count(app(ShopStock::class)->copies($order->programme, $line->blueprint_type_id, $line->me, $line->te, $line->runs))
+                        : null,
                     'jobs' => $manages ? collect($jobs->get($line->id))->map(fn ($job) => [
                         'id' => (int) $job->job_id,
                         'status' => $job->status,
@@ -65,7 +69,8 @@ class RequestPresenter
                 'single' => false,
                 'key' => $order->order_key,
                 'corporation' => $order->corporation->name ?? 'Unknown',
-                'character' => $order->character->name ?? 'Unknown',
+                'character' => $order->requester(),
+                'shop' => $order->from_shop ? ($order->user_id === Order::GUEST ? 'guest' : 'member') : null,
                 'character_id' => $order->character_id,
                 'stage' => $order->stage,
                 'lines' => $lines->values()->all(),
@@ -113,9 +118,10 @@ class RequestPresenter
                 'key' => null,
                 'corporation' => $request->corporation->name ?? 'Unknown',
                 'character' => $request->character->name ?? 'Unknown',
+                'shop' => null,
                 'character_id' => $request->character_id,
                 'stage' => self::SINGLE_STAGES[$request->status],
-                'lines' => [$this->line($request, $request->blueprintType->typeName ?? null) + ['held' => 0, 'jobs' => []]],
+                'lines' => [$this->line($request, $request->blueprintType->typeName ?? null) + ['held' => 0, 'free' => null, 'jobs' => []]],
                 'priced' => false,
                 'total' => null,
                 'hauling' => 0,

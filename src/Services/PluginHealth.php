@@ -57,6 +57,7 @@ class PluginHealth
             'sync' => fn () => $this->sync(),
             'issuers' => fn () => $this->issuers(),
             'containers' => fn () => $this->containers(),
+            'shops' => fn () => $this->shops(),
             'idle webhooks' => fn () => $this->idleWebhooks(),
             'requester pings' => fn () => $this->requesterPings(),
             'deleted webhooks' => fn () => $probe ? $this->goneWebhooks() : [],
@@ -149,6 +150,22 @@ class PluginHealth
         }
 
         return $findings;
+    }
+
+    /** Shops open to everyone with nothing picked to sell. Sold out is fine. */
+    private function shops(): array
+    {
+        return Programme::with('corporation')->where('enabled', true)->where('shop_enabled', true)->get()
+            ->filter(fn ($programme) => !$programme->shop_shelves && !$programme->shop_groups)
+            ->map(fn ($programme) => $this->finding(
+                'shop_empty:' . $programme->id,
+                (int) $programme->corporation_id,
+                'The public shop of ' . ($programme->corporation->name ?? '#' . $programme->corporation_id) . ' has nothing in it',
+                'It\'s open, but no shelves or blueprints are picked for it, so visitors see an empty page.',
+                'Programmes & Prices > Public shop: pick what is for sale, or close it'
+            ))
+            ->values()
+            ->all();
     }
 
     /** Shelves that stay empty because no container has the name. */

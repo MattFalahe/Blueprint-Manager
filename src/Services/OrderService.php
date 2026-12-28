@@ -27,7 +27,8 @@ class OrderService
         private HoldService $holds,
         private RequestEvents $events,
         private DiscordNotificationService $discord,
-        private RequesterMessages $requester
+        private RequesterMessages $requester,
+        private ShopStock $shop
     ) {
     }
 
@@ -55,12 +56,43 @@ class OrderService
     public function approve(Order $order, ?int $actor, ?string $notes = null): Order
     {
         [$order, $lines] = $this->step($order, [Order::SENT], function (Order $order) use ($actor, $notes) {
+            if ($order->from_shop) {
+                $this->setAside($order);
+            }
+
             return $this->approveLines($order, $actor, $notes);
         });
 
         $this->tell('approved', $order, $lines, $actor, $notes);
 
         return $order;
+    }
+
+    /**
+     * Hold what an order from the public shop asks for, all of it or nothing.
+     * Only what is still for sale counts: the rest of the library was never
+     * offered to them.
+     */
+    public function setAside(Order $order): void
+    {
+        $short = [];
+
+        foreach ($order->lines()->where('status', 'pending')->with('blueprintType')->get() as $line) {
+            $copies = $this->shop->copies($order->programme, $line->blueprint_type_id, $line->me, $line->te, $line->runs);
+            $got = $this->holds->reserve($order, $line, $copies);
+
+            if ($got < $line->quantity) {
+                $short[] = trans('blueprint-manager::orders.short_line', [
+                    'blueprint' => $line->blueprintType->typeName ?? '#' . $line->blueprint_type_id,
+                    'free' => $got,
+                    'wanted' => $line->quantity,
+                ]);
+            }
+        }
+
+        if ($short !== []) {
+            throw Refused::because('shop_copies_gone', ['blueprints' => implode(', ', $short)]);
+        }
     }
 
     public function reject(Order $order, ?int $actor, string $notes): Order

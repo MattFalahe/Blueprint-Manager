@@ -14,6 +14,7 @@ use BlueprintManager\Services\DiscordMembers;
 use BlueprintManager\Services\Locations;
 use BlueprintManager\Services\PriceList;
 use BlueprintManager\Services\ProgrammeMembers;
+use BlueprintManager\Services\ShopStock;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -126,6 +127,38 @@ class ProgrammeController extends Controller
         }
 
         $programme->update($asked);
+
+        return $this->whole($programme);
+    }
+
+    /**
+     * What the public shop is called and what it sells.
+     */
+    public function shop(Request $request, Programme $programme)
+    {
+        $this->allow('configurable', $programme->corporation_id);
+        $request->merge(['shop_slug' => strtolower(trim((string) $request->input('shop_slug'))) ?: null]);
+        $asked = $request->validate([
+            'shop_enabled' => 'required|boolean',
+            'shop_slug' => ['nullable', 'required_if:shop_enabled,true', 'string', 'regex:/^[a-z0-9][a-z0-9-]{1,39}$/', Rule::unique('blueprint_programmes', 'shop_slug')->ignore($programme->id)],
+            'shop_title' => 'nullable|string|max:120',
+            'shop_text' => 'nullable|string|max:2000',
+            'shop_shelves' => 'nullable|array',
+            'shop_shelves.*' => 'string|max:255',
+            'shop_groups' => 'nullable|array',
+            'shop_groups.*' => 'integer|min:1',
+        ], [
+            'shop_slug.required_if' => trans('blueprint-manager::programmes.shop_needs_address'),
+            'shop_slug.regex' => trans('blueprint-manager::programmes.shop_bad_address'),
+            'shop_slug.unique' => trans('blueprint-manager::programmes.shop_taken'),
+        ]);
+
+        $programme->update(array_replace($asked, [
+            'shop_title' => trim((string) ($asked['shop_title'] ?? '')) ?: null,
+            'shop_text' => trim((string) ($asked['shop_text'] ?? '')) ?: null,
+            'shop_shelves' => array_values(array_unique($asked['shop_shelves'] ?? [])) ?: null,
+            'shop_groups' => array_values(array_unique(array_map('intval', $asked['shop_groups'] ?? []))) ?: null,
+        ]));
 
         return $this->whole($programme);
     }
@@ -420,9 +453,29 @@ class ProgrammeController extends Controller
                 'me' => $levels('me', PriceList::TOP_ME, 1),
                 'te' => $levels('te', PriceList::TOP_TE, 2),
                 'destinations' => Destination::ofProgramme($programme->id)->get()->map->shown()->all(),
+                'shop' => $this->shopOf($programme),
                 'named' => $this->members->named($programme->id),
             ],
         ]);
+    }
+
+    private function shopOf(Programme $programme): array
+    {
+        $stock = app(ShopStock::class);
+        $picked = $programme->shop_shelves ?? [];
+
+        return [
+            'enabled' => $programme->shop_enabled,
+            'slug' => $programme->shop_slug,
+            'suggested' => trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string) ($programme->corporation->ticker ?? ''))), '-'),
+            'title' => $programme->shop_title,
+            'text' => $programme->shop_text,
+            'shelves' => $picked,
+            'groups' => $programme->shop_groups ?? [],
+            // One picked before and empty now stays pickable, or saving would drop it.
+            'choices' => array_values(array_unique(array_merge($stock->shelves($programme->corporation_id), $picked))),
+            'url' => $programme->shop_slug === null ? null : route('blueprint-manager.shop', ['slug' => $programme->shop_slug]),
+        ] + $stock->count($programme);
     }
 
     private function setMinimum(Programme $programme, string $column, int $id, ?int $minimum): void

@@ -2,6 +2,8 @@
 
 namespace BlueprintManager\Services;
 
+use BlueprintManager\Models\Order;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,6 +29,7 @@ class BlueprintBridgeService
         $row = DB::table('blueprint_requests')
             ->where('character_id', $characterId)
             ->where('corporation_id', $corporationId)
+            ->where($this->ownRequests(...))
             ->selectRaw('
                 COUNT(*) as total_requests,
                 SUM(CASE WHEN status = "pending" THEN 1 ELSE 0 END) as pending_count,
@@ -50,6 +53,7 @@ class BlueprintBridgeService
             ->leftJoin('invTypes', 'blueprint_requests.blueprint_type_id', '=', 'invTypes.typeID')
             ->where('blueprint_requests.character_id', $characterId)
             ->where('blueprint_requests.corporation_id', $corporationId)
+            ->where($this->ownRequests(...))
             ->groupBy('blueprint_requests.blueprint_type_id', 'invTypes.typeName')
             ->orderByRaw('COUNT(*) DESC')
             ->limit(5)
@@ -105,6 +109,7 @@ class BlueprintBridgeService
         $topRequesters = DB::table('blueprint_requests')
             ->leftJoin('character_infos', 'blueprint_requests.character_id', '=', 'character_infos.character_id')
             ->where('blueprint_requests.corporation_id', $corporationId)
+            ->where($this->ownRequests(...))
             ->groupBy('blueprint_requests.character_id', 'character_infos.name')
             ->orderByRaw('COUNT(*) DESC')
             ->limit(10)
@@ -153,5 +158,15 @@ class BlueprintBridgeService
             'first_request'   => null,
             'favourite_types' => [],
         ];
+    }
+
+    /**
+     * Leaves out guests of the public shop: they type a name nobody checked is
+     * theirs, so what they order must not count for or against that character.
+     */
+    private function ownRequests(Builder $query): void
+    {
+        $query->whereNull('blueprint_requests.order_id')
+            ->orWhereNotIn('blueprint_requests.order_id', DB::table('blueprint_orders')->where('user_id', Order::GUEST)->select('id'));
     }
 }

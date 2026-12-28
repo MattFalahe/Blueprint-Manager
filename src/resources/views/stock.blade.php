@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::menu.stock'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=13">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=14">
 @endpush
 
 @section('full')
@@ -78,7 +78,7 @@
 @endsection
 
 @push('javascript')
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=4"></script>
 <script>
 $(document).ready(function() {
     if (!$('#stockTable').length) return;

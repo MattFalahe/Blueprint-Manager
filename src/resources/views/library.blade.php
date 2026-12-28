@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.blueprint_library'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=13">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=14">
 @endpush
 
 @section('full')
@@ -182,7 +182,7 @@
         'empty', 'empty_search', 'failed', 'mine', 'baskets', 'pending',
     ])->mapWithKeys(fn ($key) => [$key => trans('blueprint-manager::common.library_js.' . $key)]);
 @endphp
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=4"></script>
 <script>
 $(document).ready(function() {
     const text = @json($libraryText);

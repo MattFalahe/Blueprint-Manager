@@ -1,6 +1,32 @@
 <?php
 use Illuminate\Support\Facades\Route;
 
+// The public shop, open to anyone with the address. Limited, since nobody has
+// to sign in: an order asks EVE about a name, and an order's key can be guessed at.
+Route::group([
+    'namespace' => '\BlueprintManager\Http\Controllers',
+    'middleware' => ['web', 'locale'],
+    'prefix' => 'blueprints/{slug}',
+], function () {
+    Route::get('/', [
+        'as' => 'blueprint-manager.shop',
+        'uses' => 'ShopController@show',
+        'middleware' => 'throttle:60,1,bp-shop',
+    ]);
+
+    Route::post('/order', [
+        'as' => 'blueprint-manager.shop.send',
+        'uses' => 'ShopController@send',
+        'middleware' => ['throttle:6,1,bp-shop-send', 'throttle:30,60,bp-shop-hour'],
+    ]);
+
+    Route::get('/order/{key}', [
+        'as' => 'blueprint-manager.shop.order',
+        'uses' => 'ShopController@order',
+        'middleware' => 'throttle:30,1,bp-shop-order',
+    ])->where('key', '[Bb][Pp]-[A-Za-z0-9]{8}');
+});
+
 Route::group([
     'namespace' => '\BlueprintManager\Http\Controllers',
     'middleware' => ['web', 'auth', 'locale'],
@@ -215,6 +241,12 @@ Route::group([
         'as' => 'blueprint-manager.programmes.delete',
         'uses' => 'ProgrammeController@destroy',
         'middleware' => 'can:blueprint-manager.settings',
+    ]);
+
+    Route::put('/programmes/{programme}/shop', [
+        'as' => 'blueprint-manager.programmes.shop',
+        'uses' => 'ProgrammeController@shop',
+        'middleware' => 'can:blueprint-manager.programmes',
     ]);
 
     Route::put('/programmes/{programme}/levels', [

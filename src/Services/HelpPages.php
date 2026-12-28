@@ -52,6 +52,7 @@ class HelpPages
         ],
         'programmes' => [
             'setup' => 'programme',
+            'shop' => 'programme',
             'prices' => 'handler',
             'people' => 'programme',
         ],

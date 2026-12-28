@@ -3,6 +3,7 @@
 namespace BlueprintManager\Services;
 
 use BlueprintManager\Models\BasketLine;
+use BlueprintManager\Models\BlueprintRequest;
 use BlueprintManager\Models\Hold;
 use BlueprintManager\Models\Order;
 use Carbon\Carbon;
@@ -65,6 +66,35 @@ class HoldService
     public function keep(array $itemIds, Order $order, int $typeId, int $lineId): void
     {
         $this->insert($itemIds, $order, $typeId, $lineId, Hold::REQUEST, null);
+    }
+
+    /**
+     * Set copies aside for a line of a sent request that has none yet. Returns
+     * how many it has now.
+     *
+     * @param  int[]  $copies  the ones it may have
+     */
+    public function reserve(Order $order, BlueprintRequest $line, array $copies): int
+    {
+        for ($attempt = 0; $attempt < self::ATTEMPTS; $attempt++) {
+            $missing = $line->quantity - $this->ofLine(Hold::REQUEST, $line->id)->count();
+
+            if ($missing <= 0) {
+                break;
+            }
+
+            Hold::expired()->where('corporation_id', $order->corporation_id)->where('type_id', $line->blueprint_type_id)->delete();
+            $taken = Hold::where('corporation_id', $order->corporation_id)->where('type_id', $line->blueprint_type_id)->pluck('item_id')->all();
+            $pick = array_slice(array_values(array_diff($copies, $taken)), 0, $missing);
+
+            if ($pick === []) {
+                break;
+            }
+
+            $this->insert($pick, $order, $line->blueprint_type_id, $line->id, Hold::REQUEST, null);
+        }
+
+        return $this->ofLine(Hold::REQUEST, $line->id)->count();
     }
 
     /**
