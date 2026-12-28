@@ -18,7 +18,12 @@ class Locations
     private const EACH = 10;
     private const STATIONS = 15;
 
-    /** @return array<int, array{type: string, id: int, name: string}> */
+    /**
+     * The name itself first, then what starts with the term: a lot of stations
+     * have Amarr somewhere in their name, and few of them are in Amarr.
+     *
+     * @return array<int, array{type: string, id: int, name: string}>
+     */
     public function search(string $term): array
     {
         $term = trim($term);
@@ -27,20 +32,27 @@ class Locations
             return [];
         }
 
-        $like = '%' . addcslashes($term, '\\%_') . '%';
+        $start = addcslashes($term, '\\%_') . '%';
         $found = [];
 
         foreach ([self::STRUCTURE, self::STATION, self::SYSTEM] as $type) {
             [$places, $id, $name] = $this->places($type);
 
-            $rows = $places->where($name, 'like', $like)->orderBy($name)->limit(self::EACH)->get([$id . ' as id', $name . ' as name']);
+            $rows = $places->where($name, 'like', '%' . $start)
+                ->orderByRaw('CASE WHEN ' . $name . ' = ? THEN 0 WHEN ' . $name . ' LIKE ? THEN 1 ELSE 2 END', [$term, $start])
+                ->orderBy($name)
+                ->limit(self::EACH)
+                ->get([$id . ' as id', $name . ' as name']);
 
             foreach ($rows as $row) {
-                $found[] = ['type' => $type, 'id' => (int) $row->id, 'name' => $row->name];
+                $at = mb_stripos($row->name, $term);
+                $found[] = ['type' => $type, 'id' => (int) $row->id, 'name' => $row->name, 'rank' => $at !== 0 ? 2 : (mb_strlen($row->name) === mb_strlen($term) ? 0 : 1)];
             }
         }
 
-        return $found;
+        usort($found, fn ($one, $other) => $one['rank'] <=> $other['rank']);
+
+        return array_map(fn ($place) => array_diff_key($place, ['rank' => 0]), $found);
     }
 
     public function name(string $type, int $id): ?string

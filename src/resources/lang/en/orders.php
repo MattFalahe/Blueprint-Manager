@@ -16,6 +16,7 @@ return [
         'copies_gone' => 'Some copies of :blueprint are no longer free. Change the amount or remove it, then send again.',
         'empty_basket' => 'Your basket is empty.',
         'shop_closed' => 'The shop is closed.',
+        'shop_gone' => ':blueprint is sold out. Reload the page to see what\'s left.',
         'shop_sold_out' => ':blueprint: only :free free now. Reload the page to see what\'s left.',
         'shop_too_many' => 'This character already has :max open orders here. Wait until one is done.',
         'shop_busy' => 'There are a lot of orders waiting. Try again later.',

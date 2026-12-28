@@ -37,7 +37,7 @@
             <tr class="{{ $line->status === 'rejected' ? 'out' : '' }}">
                 <td>
                     <strong>{{ $line->quantity }} x {{ $line->blueprintType->typeName ?? '#' . $line->blueprint_type_id }}</strong>
-                    <small class="shop-muted">ME {{ $line->me }}, TE {{ $line->te }}, {{ trans('blueprint-manager::shop.js.' . ($line->runs === 1 ? 'run' : 'runs'), ['count' => $line->runs]) }}</small>
+                    <small class="shop-muted">ME {{ $line->me }}, TE {{ $line->te }}, {{ trans('blueprint-manager::shop.js.' . ($line->runs === 1 ? 'run' : 'runs'), ['count' => number_format($line->runs)]) }}</small>
                     @if($line->status === 'rejected' && !$over)
                     <small class="shop-out">{{ $s('line_rejected') }} {{ $line->response_notes }}</small>
                     @endif

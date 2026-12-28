@@ -8,12 +8,12 @@
     const store = 'blueprint-shop-' + shop.slug;
     const types = new Map(shop.types.map(type => [type.id, type]));
     const opened = new Set();
-    let branch = '', shown = PAGE, basket = [], sending = false;
+    let branch = '', shown = PAGE, basket = [], sending = false, atBasket = false;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, mark => '&#' + mark.charCodeAt(0) + ';');
     const fill = (line, values) => line.replace(/:(\w+)/g, (all, key) => key in values ? values[key] : all);
     const isk = value => value === null ? text.on_request : value === 0 ? text.free : Number(value).toLocaleString('en-US') + ' ISK';
-    const levels = copy => 'ME ' + copy.me + ', TE ' + copy.te + ', ' + fill(copy.runs === 1 ? text.run : text.runs, { count: copy.runs });
+    const levels = copy => 'ME ' + copy.me + ', TE ' + copy.te + ', ' + fill(copy.runs === 1 ? text.run : text.runs, { count: copy.runs.toLocaleString('en-US') });
     const same = (line, copy) => line.me === copy.me && line.te === copy.te && line.runs === copy.runs;
     const copyOf = line => (types.get(line.type_id)?.copies || []).find(copy => same(line, copy));
     const inBasket = (id, copy) => basket.find(line => line.type_id === id && same(line, copy));
@@ -53,7 +53,7 @@
         }, place()?.fee || 0);
         $('basketTotal').textContent = isk(sum);
         const copies = basket.reduce((count, line) => count + line.quantity, 0);
-        $('shopJump').hidden = copies === 0;
+        $('shopJump').hidden = copies === 0 || atBasket;
         $('shopJump').textContent = shop.basket + ' (' + copies + ') ' + isk(sum);
     }
 
@@ -63,7 +63,7 @@
         $('basketLines').innerHTML = basket.map((line, at) => {
             const copy = copyOf(line), name = types.get(line.type_id).name;
             const step = (by, sign, label, off) => '<button type="button" class="shop-step" data-line="' + at + '" data-by="' + by + '" aria-label="' + esc(label + ': ' + name) + '"' + (off ? ' disabled' : '') + '>' + sign + '</button>';
-            return '<li><div><strong>' + esc(name) + '</strong><small class="shop-muted">' + esc(levels(copy)) + '. ' + esc(isk(copy.price)) + (copy.price ? ' ' + esc(text.each) : '') + '</small></div>'
+            return '<li><div><strong>' + esc(name) + '</strong><small class="shop-muted">' + esc(levels(copy)) + ', ' + esc(isk(copy.price)) + (copy.price ? ' ' + esc(text.each) : '') + '</small></div>'
                 + '<div class="shop-steps-row">' + step(-1, '&minus;', line.quantity > 1 ? text.less : text.remove, false) + '<span>' + line.quantity + '</span>' + step(1, '+', text.more, line.quantity >= most(copy)) + '</div></li>';
         }).join('');
         total();
@@ -170,6 +170,12 @@
         }
         sending = $('basketSend').disabled = false;
     });
+
+    // On a phone the basket is below the blueprints. The way there is no use once it's in view.
+    new IntersectionObserver(seen => {
+        atBasket = seen[seen.length - 1].isIntersecting;
+        $('shopJump').hidden = atBasket || basket.length === 0;
+    }).observe($('shopBasket'));
 
     restore();
     drawBasket();

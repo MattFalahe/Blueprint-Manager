@@ -57,6 +57,6 @@
 <script>
 window.BlueprintShop = @json($script);
 </script>
-<script src="{{ asset('vendor/blueprint-manager/js/shop.js') }}?v=1"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/shop.js') }}?v=2"></script>
 @endif
 @endsection

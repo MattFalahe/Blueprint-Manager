@@ -78,7 +78,7 @@ class ShopService
                 $copy = collect($type['copies'] ?? [])->first(fn ($copy) => [$copy['me'], $copy['te'], $copy['runs']] === [$line['me'], $line['te'], $line['runs']]);
 
                 if ($copy === null || $copy['free'] < $line['quantity']) {
-                    throw Refused::because('shop_sold_out', [
+                    throw Refused::because(($copy['free'] ?? 0) === 0 ? 'shop_gone' : 'shop_sold_out', [
                         // Sold out altogether, it's no longer on the page to take the name from.
                         'blueprint' => $type['name'] ?? DB::table('invTypes')->where('typeID', $line['type_id'])->value('typeName') ?? '#' . $line['type_id'],
                         'free' => $copy['free'] ?? 0,

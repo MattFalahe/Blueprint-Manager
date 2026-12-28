@@ -120,7 +120,7 @@
                             <option value="pickup">{{ $t('js.pickup') }}</option>
                             <option value="delivery">{{ $t('js.delivery') }}</option>
                         </select>
-                        <div class="bp-dropdown-holder programme-grow"><select id="destinationPlace" class="form-control" aria-label="{{ $t('js.pick_place') }}"></select></div>
+                        <div class="bp-dropdown-holder programme-grow"><select id="destinationPlace" class="form-control" aria-label="{{ $t('js.pick_place') }}"><option></option></select></div>
                         <input type="number" class="form-control" id="destinationFee" min="0" step="any" placeholder="{{ $t('destination_fee') }}" aria-label="{{ $t('destination_fee') }}" style="display: none;">
                         <button type="submit" class="btn btn-bp-secondary"><i class="fas fa-plus"></i> {{ $t('add_short') }}</button>
                     </form>
@@ -140,7 +140,7 @@
                         <label for="shopSlug">{{ $t('shop_address') }}</label>
                         <div class="input-group input-group-bp-styled">
                             <div class="input-group-prepend"><span class="input-group-text">/blueprints/</span></div>
-                            <input type="text" id="shopSlug" class="form-control" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9\-]+" autocomplete="off">
+                            <input type="text" id="shopSlug" class="form-control" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9\-]+" title="{{ $t('shop_bad_address') }}" autocomplete="off">
                         </div>
                     </div>
                     <div class="form-group bp-dropdown-holder">
@@ -339,7 +339,14 @@ $(document).ready(function() {
     BP.search($('#priceType'), searchUrls.blueprints, text.pick_blueprint);
     if (isAdmin) BP.search($('#memberPick'), searchUrls.members, text.pick_member);
     // A place SeAT doesn't know can still be typed in. Its contracts just aren't checked for where they were made.
-    BP.search($('#destinationPlace'), searchUrls.locations, text.pick_place, { tags: true });
+    BP.search($('#destinationPlace'), searchUrls.locations, text.pick_place, {
+        tags: true,
+        createTag: params => (params.term || '').trim() === '' ? null : { id: params.term.trim(), text: params.term.trim(), typed: true },
+        // Last, so Enter takes a real place: contracts can't be checked against typed in text.
+        // The empty option in the list matters too. Without one the browser picks what's typed.
+        insertTag: (found, typed) => found.push(typed),
+        templateResult: item => item.typed ? BP.fill(text.as_typed, { name: item.text }) : item.text
+    });
     $('#destinationKind').on('change', function() { $('#destinationFee').toggle(this.value === 'delivery'); });
 
     function change(method, path, data, done) {
@@ -494,7 +501,7 @@ $(document).ready(function() {
         change('POST', '/destinations', Object.assign(
             { kind: $('#destinationKind').val(), fee: $('#destinationKind').val() === 'delivery' ? number('#destinationFee') : null },
             known ? { location_type: known[1], location_id: Number(known[2]) } : { name: picked }
-        ), text.saved).done(() => { $('#destinationPlace').empty(); $('#destinationFee').val(''); });
+        ), text.saved).done(() => { $('#destinationPlace').html('<option></option>').trigger('change'); $('#destinationFee').val(''); });
     });
     $('#memberForm').on('submit', function(event) {
         event.preventDefault();

@@ -91,6 +91,7 @@ return [
         'pickup' => 'Pickup',
         'delivery' => 'Delivery',
         'pick_place' => 'Search a station, structure or system',
+        'as_typed' => 'Use ":name" as typed',
         'place_unknown' => 'Typed in, so contracts aren\'t checked for it',
         'no_places' => 'No places yet. Copies are picked up in the hangar.',
         'discord' => [
