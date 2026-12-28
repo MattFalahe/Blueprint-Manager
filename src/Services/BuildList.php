@@ -70,6 +70,7 @@ class BuildList
                 'best' => $missing > 0 && $best < $expected ? $best : null,
                 'copies' => array_map(fn ($copy) => $copy + [
                     'price' => $prices->price($blueprint, $copy['quantity'], $copy['runs'], $copy['me'], $copy['te']),
+                    'copying' => $copy['source'] === BasketLine::ORDER ? $this->recipes->copyTime($blueprint, $copy['runs'], $copy['quantity']) : null,
                 ], $picked),
             ];
 

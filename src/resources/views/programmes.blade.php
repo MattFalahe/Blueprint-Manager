@@ -6,7 +6,7 @@
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/select2-bootstrap-5-theme.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=12">
 @endpush
 
 @section('full')
@@ -255,7 +255,7 @@
 
 @push('javascript')
 <script src="{{ asset('vendor/blueprint-manager/js/select2.min.js') }}"></script>
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=2"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
 <script>
 $(document).ready(function() {
     const BP = window.BlueprintManager;

@@ -151,7 +151,7 @@ return [
     'request_management' => 'Request Management',
     'feat_req_1' => '<strong>One Basket, One Request:</strong> Add copies from the library and send them together <span class="badge badge-success">NEW</span>',
     'feat_req_2' => '<strong>Held for You:</strong> Copies in a basket or a sent request can\'t be taken by someone else <span class="badge badge-success">NEW</span>',
-    'feat_req_3' => '<strong>Order Copies:</strong> Ask for copies of an original the library shows, with the runs you need <span class="badge badge-success">NEW</span>',
+    'feat_req_3' => '<strong>Order Copies:</strong> Ask for copies of an original the library shows, with the runs you need, and see how long they can take <span class="badge badge-success">NEW</span>',
     'feat_req_4' => '<strong>Prices and Delivery:</strong> Copies are free, or the library shows an estimated price for each blueprint. Places you deliver to can have a fee <span class="badge badge-success">NEW</span>',
     'feat_req_5' => '<strong>Contract Checks:</strong> The contract is found by the request\'s key, checked, and marks the request delivered <span class="badge badge-success">NEW</span>',
     'feat_req_6' => '<strong>Build Lists:</strong> Add a blueprint together with every component blueprint it takes to build it, with the runs worked out from the ME you expect <span class="badge badge-success">NEW</span>',
@@ -490,7 +490,7 @@ return [
         'member' => [
             'Open the <strong>Library</strong>, find a blueprint and click it.',
             'Pick how many copies you want from a line and press <strong>Add</strong>. Copies the library has are held for you.',
-            'If the corporation has the original, you can also <strong>order copies</strong> with the runs you need. The estimate shows before you order.',
+            'No free copy? Blueprints marked <strong>can be made</strong> have an original, so you can <strong>order copies</strong> with the runs you need. The price and the longest it can take show before you order.',
             'Pick where they should be delivered, add a note if it helps, and send. Everything in the basket goes out as one request.',
             'Follow it under <strong>Requests</strong>. You can cancel it until its contract is out.',
         ],
@@ -505,7 +505,7 @@ return [
         'build' => [
             'Open a blueprint and press <strong>Add everything needed to build it</strong>. For a Rorqual that\'s its own blueprint and the 19 component blueprints under it.',
             'Say how many you want to build and the ME you expect. A lower ME needs more materials, so more runs of the components.',
-            'Free copies with enough runs and at least that ME are picked first. What\'s left is asked for as new copies, if the corporation has the original and takes orders for it.',
+            'Free copies with enough runs and at least that ME are picked first. What\'s left is asked for as new copies, if the corporation has the original and takes orders for it. Those take longer, and the list says how long.',
             'Untick what you already have. Anything only that part needed goes with it.',
             'Nothing is asked for yet: the list goes in your basket, and you can still change it there.',
             'Bonuses of the structure and its rigs aren\'t counted, so with them you need a little less. Things made in reactions are named under the list, since their formulas can\'t be copied.',

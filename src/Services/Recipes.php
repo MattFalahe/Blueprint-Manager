@@ -14,8 +14,11 @@ use Illuminate\Support\Facades\DB;
  */
 class Recipes
 {
-    /** @var array{makes: array<int, array>, by: array<int, int>, reactions: array<int, true>}|null */
+    /** @var array{makes: array<int, array>, by: array<int, int>, reactions: array<int, true>, copying: array<int, array>}|null */
     private ?array $recipes = null;
+
+    /** @var array{assemblies: int[], copying: array<int, array{0: int, 1: int|null}>}|null */
+    private ?array $facts = null;
 
     public function __construct(private ?string $file = null)
     {
@@ -54,15 +57,40 @@ class Recipes
      */
     public function assemblies(): array
     {
+        return $this->facts()['assemblies'];
+    }
+
+    /**
+     * Seconds it takes to copy an original, for someone without skills in a
+     * place without bonuses. Null when it isn't known.
+     */
+    public function copyTime(int $blueprintId, int $runs, int $copies = 1): ?int
+    {
+        $copying = $this->facts()['copying'][$blueprintId] ?? null;
+
+        return $copying === null ? null : $copying[0] * $runs * $copies;
+    }
+
+    /** The most runs EVE puts on one copy. */
+    public function mostRuns(int $blueprintId): ?int
+    {
+        return $this->facts()['copying'][$blueprintId][1] ?? null;
+    }
+
+    /** What the library asks on every load. It only changes with the file. */
+    private function facts(): array
+    {
         if (!$this->available()) {
-            return [];
+            return ['assemblies' => [], 'copying' => []];
         }
 
-        // The library asks on every load, and the answer only changes with the file.
-        return Cache::remember('blueprint-manager:assemblies:' . filemtime($this->file) . ':' . filesize($this->file), now()->addDay(), function () {
-            ['makes' => $makes, 'by' => $by] = $this->all();
+        return $this->facts ??= Cache::remember('blueprint-manager:recipes:' . filemtime($this->file) . ':' . filesize($this->file), now()->addDay(), function () {
+            ['makes' => $makes, 'by' => $by, 'copying' => $copying] = $this->all();
 
-            return array_keys(array_filter($makes, fn ($recipe) => array_intersect_key($recipe['materials'], $by) !== []));
+            return [
+                'assemblies' => array_keys(array_filter($makes, fn ($recipe) => array_intersect_key($recipe['materials'], $by) !== [])),
+                'copying' => $copying,
+            ];
         });
     }
 
@@ -76,6 +104,7 @@ class Recipes
         $makes = [];
         $builders = [];
         $reactions = [];
+        $copying = [];
         $handle = $this->available() ? fopen($this->file, 'rb') : false;
 
         while ($handle && ($line = fgets($handle)) !== false) {
@@ -84,6 +113,12 @@ class Recipes
 
             foreach ($activities['reaction']['products'] ?? [] as $product) {
                 $reactions[(int) $product['typeID']] = true;
+            }
+
+            $most = isset($record['maxProductionLimit']) ? (int) $record['maxProductionLimit'] : null;
+
+            if (isset($record['_key'], $activities['copying']['time'])) {
+                $copying[(int) $record['_key']] = [(int) $activities['copying']['time'], $most];
             }
 
             $product = $activities['manufacturing']['products'][0] ?? null;
@@ -95,7 +130,7 @@ class Recipes
             $makes[(int) $record['_key']] = [
                 'product' => (int) $product['typeID'],
                 'amount' => max(1, (int) $product['quantity']),
-                'max' => isset($record['maxProductionLimit']) ? (int) $record['maxProductionLimit'] : null,
+                'max' => $most,
                 'materials' => array_map('intval', array_column($activities['manufacturing']['materials'] ?? [], 'quantity', 'typeID')),
             ];
             $builders[(int) $product['typeID']][] = (int) $record['_key'];
@@ -105,7 +140,7 @@ class Recipes
             fclose($handle);
         }
 
-        return ['makes' => $makes, 'by' => $this->oneEach($builders), 'reactions' => $reactions];
+        return ['makes' => $makes, 'by' => $this->oneEach($builders), 'reactions' => $reactions, 'copying' => $copying];
     }
 
     /**

@@ -3149,6 +3149,17 @@ div.blueprint-manager-wrapper div.stats-table table.table tbody td {
     color: var(--bp-text-white);
 }
 
+.blueprint-manager-wrapper .library-wait {
+    margin: 0 0 0.5rem;
+    color: var(--bp-text-muted);
+    font-size: 0.85rem;
+}
+
+.blueprint-manager-wrapper .library-order .library-wait {
+    flex-basis: 100%;
+    margin: 0;
+}
+
 .blueprint-manager-wrapper .library-build {
     padding: 0 0.75rem 0.75rem;
 }

@@ -76,7 +76,8 @@ class LibraryStockService
             $type['order'] = $master === null ? null : [
                 'me' => $master['me'],
                 'te' => $master['te'],
-                'max' => $rates['max_runs'] ?? null,
+                'max' => min(array_filter([$rates['max_runs'] ?? null, $this->recipes->mostRuns($type['id'])]) ?: [null]),
+                'copying' => $this->recipes->copyTime($type['id'], 1),
                 'per_copy' => $rates['per_copy'] ?? null,
                 'per_run' => $rates['per_run'] ?? null,
                 'percent' => $rates ? $prices->percent('me', $master['me']) * $prices->percent('te', $master['te']) / 100 : null,

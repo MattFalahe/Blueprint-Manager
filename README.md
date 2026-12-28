@@ -111,7 +111,7 @@ Access the library from the SeAT sidebar. The main page shows:
 
 **For members:**
 1. Open a blueprint in the library and add copies to your basket. They're held for you while you pick the rest
-2. Order copies of originals the library shows, with the runs you need
+2. Nothing free? Order copies of originals the library shows, with the runs you need, and see the longest it can take
 3. Building something? **Add everything needed to build it** works out every component blueprint and its runs from the ME you expect, and puts them all in the basket
 4. Pick where to deliver, add a note and send the whole basket as one request
 5. Follow it on the Requests page until the contract is out

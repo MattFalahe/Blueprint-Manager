@@ -35,6 +35,7 @@ return [
         'runs' => ':count runs',
         'copied' => 'copied',
         'to_copy' => 'to be copied',
+        'copy_time' => 'up to :time of copying',
         'job' => 'Copy job: :copies copies of :runs runs, :status, ends :time',
         'link' => 'Link a job',
         'unlink' => 'unlink',

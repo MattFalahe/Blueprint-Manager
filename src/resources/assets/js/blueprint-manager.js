@@ -27,6 +27,23 @@ window.BlueprintManager = (function($) {
         return seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
     }
 
+    function howLong(seconds) {
+        const minutes = Math.max(1, Math.floor(seconds / 60));
+        const days = Math.floor(minutes / 1440);
+        const hours = Math.floor(minutes % 1440 / 60);
+        if (days) return days + 'd ' + hours + 'h';
+        return hours ? hours + 'h ' + minutes % 60 + 'm' : minutes + 'm';
+    }
+
+    // Copies of one blueprint wait for each other, those of different ones
+    // don't. Null when nothing has to be copied, 0 when nobody knows how long.
+    function longestCopying(lines) {
+        const each = {};
+        const toMake = lines.filter(line => line.source === 'order');
+        toMake.forEach(line => each[line.type_id] = (each[line.type_id] || 0) + (line.copying || 0));
+        return toMake.length ? Math.max(...Object.values(each)) : null;
+    }
+
     // What went wrong, in the server's words when it has some.
     function reason(xhr, otherwise) {
         const answer = xhr.responseJSON || {};
@@ -71,5 +88,5 @@ window.BlueprintManager = (function($) {
         });
     }
 
-    return { esc, fill, isk, shortIsk, when, reason, send, toast, copy, search };
+    return { esc, fill, isk, shortIsk, when, howLong, longestCopying, reason, send, toast, copy, search };
 })(jQuery);

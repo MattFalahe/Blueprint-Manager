@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.blueprint_library'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=12">
 @endpush
 
 @section('full')
@@ -127,6 +127,7 @@
                             <label for="basketNotes">{{ trans('blueprint-manager::basket.notes') }}</label>
                             <textarea id="basketNotes" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
                         </div>
+                        <p class="library-wait" id="basketWait"></p>
                         <div class="basket-total"><span>{{ trans('blueprint-manager::basket.total') }}</span><strong id="basketTotal"></strong></div>
                         <button type="button" class="btn btn-bp-primary btn-block" id="basketSend">
                             <i class="fas fa-paper-plane"></i> {{ trans('blueprint-manager::basket.send') }}
@@ -158,6 +159,7 @@
                 </div>
                 <p class="text-muted">{{ trans('blueprint-manager::basket.build.help') }}</p>
                 <div class="table-responsive"><table class="table build-lines"><tbody id="buildLines"></tbody></table></div>
+                <p class="library-wait" id="buildWait"></p>
                 <p class="text-muted mb-0" id="buildReacted"></p>
             </div>
             <div class="modal-footer">
@@ -180,7 +182,7 @@
         'empty', 'empty_search', 'failed', 'mine', 'baskets', 'pending',
     ])->mapWithKeys(fn ($key) => [$key => trans('blueprint-manager::common.library_js.' . $key)]);
 @endphp
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=2"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
 <script>
 $(document).ready(function() {
     const text = @json($libraryText);
@@ -271,6 +273,7 @@ $(document).ready(function() {
         badges.push(...heldBadges(row));
         if (row.busy) badges.push(badge('busy', say('in_job', { count: row.busy })));
         if (row.originals) badges.push(badge('original', sayCount('originals', row.originals)));
+        if (!row.free && row.order && taking()) badges.push(badge('copying', basketText.can_make, basketText.can_make_help));
 
         const copying = row.jobs.find(job => job.kind === 'copying');
         const research = row.jobs.find(job => job.kind !== 'copying');
@@ -290,11 +293,7 @@ $(document).ready(function() {
 
     function timeLeft(end) {
         const minutes = Math.floor((end * 1000 - Date.now()) / 60000);
-        if (minutes <= 0) return text.ready;
-        const days = Math.floor(minutes / 1440);
-        const hours = Math.floor(minutes % 1440 / 60);
-        if (days) return days + 'd ' + hours + 'h';
-        return hours ? hours + 'h ' + minutes % 60 + 'm' : minutes + 'm';
+        return minutes <= 0 ? text.ready : BP.howLong(minutes * 60);
     }
 
     function localTime(seconds) {
@@ -364,7 +363,17 @@ $(document).ready(function() {
             + '<label>' + escapeHtml(basketText.runs_each) + ' <input type="number" class="form-control form-control-sm" name="runs" value="1" min="1"' + (order.max ? ' max="' + order.max + '"' : '') + ' required></label>'
             + (order.max ? '<span class="text-muted">' + escapeHtml(BP.fill(basketText.most_runs, { max: order.max })) + '</span>' : '')
             + '<span class="library-estimate">' + estimate(order, 1, 1) + '</span>'
-            + '<button type="submit" class="btn btn-sm btn-bp-secondary"><i class="fas fa-copy"></i> ' + escapeHtml(basketText.order) + '</button></form>';
+            + '<button type="submit" class="btn btn-sm btn-bp-secondary"><i class="fas fa-copy"></i> ' + escapeHtml(basketText.order) + '</button>'
+            + '<span class="library-wait">' + orderWait(order, 1, 1) + '</span></form>';
+    }
+
+    // A new copy takes longer than one from the shelf, and members should know before they ask.
+    function waitNote(seconds, known, unknown) {
+        return '<i class="fas fa-hourglass-half"></i> ' + escapeHtml(seconds ? BP.fill(known, { time: BP.howLong(seconds) }) : unknown);
+    }
+
+    function orderWait(order, copies, runs) {
+        return waitNote((order.copying || 0) * copies * runs, basketText.order_wait, basketText.order_wait_unknown);
     }
 
     // Only a preview. The basket shows the price the server worked out.
@@ -383,7 +392,10 @@ $(document).ready(function() {
     $('#libraryTable tbody').on('input', '.library-order input', function() {
         const form = $(this).closest('form');
         const type = library.types.find(type => type.id === form.data('type'));
-        form.find('.library-estimate').html(estimate(type.order, Number(form.find('[name=quantity]').val()), Number(form.find('[name=runs]').val())));
+        const copies = Number(form.find('[name=quantity]').val());
+        const runs = Number(form.find('[name=runs]').val());
+        form.find('.library-estimate').html(estimate(type.order, copies, runs));
+        form.find('.library-wait').html(orderWait(type.order, copies, runs));
     });
 
     $('#libraryTable tbody').on('submit', '.library-add', function(event) {
@@ -621,6 +633,8 @@ $(document).ready(function() {
                 + '</li>';
         }).join(''));
 
+        showWait('#basketWait', basket.lines);
+
         const chosen = $('#basketDestination').val();
         $('#basketDestinationGroup').toggle(basket.destinations.length > 0);
         $('#basketDestination').html('<option value="">' + escapeHtml(basketText.pick_up) + '</option>' + basket.destinations.map(place =>
@@ -628,6 +642,11 @@ $(document).ready(function() {
         if (basket.destinations.some(place => String(place.id) === chosen)) $('#basketDestination').val(chosen);
         total();
         tick();
+    }
+
+    function showWait(where, lines) {
+        const seconds = BP.longestCopying(lines);
+        $(where).toggle(seconds !== null).html(seconds === null ? '' : waitNote(seconds, basketText.wait, basketText.wait_unknown));
     }
 
     function total() {
@@ -689,7 +708,7 @@ $(document).ready(function() {
         $('#buildMe').val('');
         $('#buildPartsMe').val(10);
         $('#buildLines').empty();
-        $('#buildReacted').hide();
+        $('#buildReacted, #buildWait').hide();
         $('#buildModal').appendTo('body').modal('show');
         planBuild();
     });
@@ -717,8 +736,10 @@ $(document).ready(function() {
         $('#buildMe').val(plan.me);
         build.copies = [];
 
+        const wanted = [];
         $('#buildLines').html(plan.lines.map(function(line) {
             line.copies.forEach(copy => build.copies.push({ type_id: line.type_id, source: copy.source, me: copy.me, te: copy.te, runs: copy.runs, quantity: copy.quantity }));
+            wanted.push(...line.copies.map(copy => ({ type_id: line.type_id, ...copy })));
             const copies = line.copies.map(copy => '<div>' + escapeHtml(BP.fill(basketText.build_copy, { count: copy.quantity, me: copy.me, te: copy.te, runs: sayCount('runs', copy.runs) })) + ' '
                 + (copy.source === 'order' ? badge('copying', basketText.to_copy) : badge('free', basketText.build_stock)) + '</div>');
             if (line.missing) copies.push('<div class="build-missing"><i class="fas fa-exclamation-triangle"></i> ' + escapeHtml(BP.fill(line.missing === 1 ? basketText.build_missing_one : basketText.build_missing, { count: line.missing }))
@@ -732,6 +753,7 @@ $(document).ready(function() {
                 + '<td class="text-right text-nowrap">' + (prices.length ? priceOf(prices.includes(null) ? null : prices.reduce((total, price) => total + price, 0)) : '') + '</td></tr>';
         }).join(''));
 
+        showWait('#buildWait', wanted);
         $('#buildReacted').toggle(plan.reacted.length > 0).text(BP.fill(basketText.build_reacted, { names: plan.reacted.join(', ') }));
         $('#buildTotal').html(plan.copies ? escapeHtml(basketText.build_total) + ': <strong>' + priceOf(plan.total) + '</strong>' : '');
         $('#buildAdd').prop('disabled', !plan.copies).find('span').text(plan.copies ? BP.fill(plan.copies === 1 ? basketText.build_add_one : basketText.build_add, { count: plan.copies }) : basketText.build_nothing);

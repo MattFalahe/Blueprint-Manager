@@ -144,6 +144,7 @@ class RequestPresenter
             'type_id' => $line->blueprint_type_id,
             'name' => $name ?? '#' . $line->blueprint_type_id,
             'to_make' => $line->source === BasketLine::ORDER,
+            'copying' => $line->source === BasketLine::ORDER ? app(Recipes::class)->copyTime($line->blueprint_type_id, $line->runs, $line->quantity) : null,
             'quantity' => $line->quantity,
             'runs' => $line->runs,
             'me' => $line->me,

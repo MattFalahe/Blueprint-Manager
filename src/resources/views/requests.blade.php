@@ -4,7 +4,7 @@
 @section('page_header', trans('blueprint-manager::common.requests'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=11">
+<link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/blueprint-manager.css') }}?v=12">
 @endpush
 
 @section('full')
@@ -74,7 +74,7 @@
 @endsection
 
 @push('javascript')
-<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=2"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/blueprint-manager.js') }}?v=3"></script>
 <script>
 $(document).ready(function() {
     const BP = window.BlueprintManager;
@@ -162,7 +162,8 @@ $(document).ready(function() {
 
         const state = [];
         if (line.status === 'rejected') state.push('<span class="request-stage stage-rejected">' + esc(stages.rejected) + '</span>' + (line.response ? ' ' + esc(line.response) : ''));
-        else if (line.to_make) state.push('<span class="stock-badge stock-copying">' + esc(!OVER.includes(row.stage) && line.held >= line.quantity ? text.copied : text.to_copy) + '</span>');
+        else if (line.to_make) state.push('<span class="stock-badge stock-copying">' + esc(!OVER.includes(row.stage) && line.held >= line.quantity ? text.copied : text.to_copy) + '</span>'
+            + (line.copying && ['sent', 'approved'].includes(row.stage) && line.held < line.quantity ? ' <span class="text-muted">' + esc(BP.fill(text.copy_time, { time: BP.howLong(line.copying) })) + '</span>' : ''));
         line.jobs.forEach(function(job) {
             state.push('<div class="text-muted">' + esc(BP.fill(text.job, { copies: job.copies, runs: job.runs, status: jobStates[job.status] || job.status || '?', time: BP.when(job.end) }))
                 + (row.can.jobs ? ' <button type="button" class="btn btn-link btn-sm p-0 unlink-job" data-job="' + job.id + '">' + esc(text.unlink) + '</button>' : '') + '</div>');

@@ -22,7 +22,8 @@ class BasketService
         private LibraryStockService $stock,
         private BlueprintTreeService $tree,
         private HoldService $holds,
-        private OrderService $orders
+        private OrderService $orders,
+        private Recipes $recipes
     ) {
     }
 
@@ -89,10 +90,10 @@ class BasketService
             throw Refused::because('not_orderable');
         }
 
-        $most = $this->prices($programme)->rates($typeId)['max_runs'] ?? null;
+        $limits = array_filter([$this->prices($programme)->rates($typeId)['max_runs'] ?? null, $this->recipes->mostRuns($typeId)]);
 
-        if ($most !== null && $runs > $most) {
-            throw Refused::because('too_many_runs', ['max' => $most]);
+        if ($limits !== [] && $runs > min($limits)) {
+            throw Refused::because('too_many_runs', ['max' => min($limits)]);
         }
 
         return ['type_id' => $typeId, 'source' => BasketLine::ORDER, 'runs' => $runs] + $master;
@@ -229,6 +230,7 @@ class BasketService
             return $line->only(['id', 'type_id', 'source', 'quantity', 'runs', 'me', 'te']) + [
                 'name' => $names[$line->type_id] ?? '#' . $line->type_id,
                 'price' => $price,
+                'copying' => $line->source === BasketLine::ORDER ? $this->recipes->copyTime($line->type_id, $line->runs, $line->quantity) : null,
                 'held' => $line->source === BasketLine::STOCK ? $holding : null,
                 'could_hold' => $line->source === BasketLine::STOCK && $holding < $line->quantity
                     ? min($line->quantity, $holding + $this->untaken($basket, $line))
