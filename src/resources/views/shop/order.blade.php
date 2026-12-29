@@ -21,6 +21,9 @@
         <li class="{{ $step['done'] ? 'done' : '' }}">{{ $step['text'] }}</li>
         @endforeach
     </ol>
+    @if($order->stage !== 'delivered')
+    <p class="shop-ours">{{ $s('contract_ours') }}</p>
+    @endif
     @endif
 
     <p class="shop-key">

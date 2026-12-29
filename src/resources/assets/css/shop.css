@@ -38,7 +38,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .shop-top h1 { font-size: 1.7rem; line-height: 1.2; overflow-wrap: anywhere; }
 .shop-top img { border-radius: 8px; flex: none; }
 .shop-main { width: 100%; max-width: 1312px; margin: 0 auto; padding: 1.25rem 1rem 5rem; flex: 1; }
-.shop-foot { padding: 1rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.shop-foot { padding: 2rem 1rem 1.5rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.shop-foot a { color: var(--text); font-size: 0.95rem; font-weight: 600; text-decoration: none; }
+.shop-foot a:hover { text-decoration: underline; }
+.shop-foot p { margin: 0.25rem 0 0; color: var(--accent); font-size: 0.9rem; font-style: italic; }
+.shop-ours { font-weight: 600; }
 .shop-text { max-width: 75ch; margin-bottom: 1.25rem; overflow-wrap: anywhere; }
 .shop-muted { color: var(--muted); }
 

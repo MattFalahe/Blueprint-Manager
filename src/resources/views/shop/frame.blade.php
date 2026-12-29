@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }}</title>
-    <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/shop.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/shop.css') }}?v=2">
 </head>
 <body>
     <header class="shop-top">
@@ -20,7 +20,10 @@
     <main class="shop-main">
         @yield('shop')
     </main>
-    <footer class="shop-foot">{{ trans('blueprint-manager::shop.footer') }}</footer>
+    <footer class="shop-foot">
+        <a href="https://github.com/MattFalahe/blueprint-manager" target="_blank" rel="noopener">{{ trans('blueprint-manager::shop.powered_by') }}</a>
+        <p>{{ trans('blueprint-manager::shop.slogan') }}</p>
+    </footer>
     @yield('script')
 </body>
 </html>
