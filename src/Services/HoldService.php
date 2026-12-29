@@ -7,6 +7,7 @@ use BlueprintManager\Models\BlueprintRequest;
 use BlueprintManager\Models\Hold;
 use BlueprintManager\Models\Order;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Sets copies aside and lets them go.
@@ -14,6 +15,9 @@ use Carbon\Carbon;
 class HoldService
 {
     private const ATTEMPTS = 3;
+
+    /** ESI can answer an asset sync with a list this old. */
+    private const ASSET_CACHE_MINUTES = 60;
 
     public function __construct(private LibraryStockService $stock)
     {
@@ -126,6 +130,39 @@ class HoldService
     public function releaseOrder(Order $order): void
     {
         Hold::where('order_id', $order->id)->delete();
+    }
+
+    /**
+     * SeAT lists a copy for hours after it left the hangar. Let go of right
+     * away, it would be back on the shelf for the next one to order.
+     */
+    public function handOver(Order $order): void
+    {
+        Hold::where('order_id', $order->id)->update(['kind' => Hold::GONE, 'expires_at' => null]);
+    }
+
+    /**
+     * Forget the copies SeAT no longer lists, and the ones a newer asset list
+     * still has: those stayed, and another one was handed over.
+     */
+    public function forgetHandedOver(): void
+    {
+        foreach (Hold::where('kind', Hold::GONE)->get() as $hold) {
+            $listed = DB::table('corporation_blueprints')
+                ->where('item_id', $hold->item_id)
+                ->where('corporation_id', $hold->corporation_id)
+                ->exists();
+
+            $stayed = $listed && DB::table('corporation_assets')
+                ->where('item_id', $hold->item_id)
+                ->where('corporation_id', $hold->corporation_id)
+                ->where('updated_at', '>', $hold->updated_at->copy()->addMinutes(self::ASSET_CACHE_MINUTES))
+                ->exists();
+
+            if (!$listed || $stayed) {
+                $hold->delete();
+            }
+        }
     }
 
     public function releaseLine(string $kind, int $lineId): void

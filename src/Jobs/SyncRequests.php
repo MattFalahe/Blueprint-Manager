@@ -7,6 +7,7 @@ use BlueprintManager\Models\Programme;
 use BlueprintManager\Services\ContractTracker;
 use BlueprintManager\Services\CopyJobTracker;
 use BlueprintManager\Services\DiscordNotificationService;
+use BlueprintManager\Services\HoldService;
 use BlueprintManager\Services\StockService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,7 +31,7 @@ class SyncRequests implements ShouldQueue
 
     public int $backoff = 60;
 
-    public function handle(CopyJobTracker $jobs, ContractTracker $contracts, StockService $stock, DiscordNotificationService $discord): void
+    public function handle(CopyJobTracker $jobs, ContractTracker $contracts, StockService $stock, DiscordNotificationService $discord, HoldService $holds): void
     {
         $lock = Cache::lock('blueprint-manager:sync', 600);
 
@@ -53,6 +54,7 @@ class SyncRequests implements ShouldQueue
 
             // They stopped counting when their time ran out.
             Hold::expired()->where('expires_at', '<', now()->subDay())->delete();
+            $holds->forgetHandedOver();
             Cache::forever(self::LAST_RUN, now()->getTimestamp());
         } finally {
             $lock->release();

@@ -249,8 +249,8 @@ class LibraryStockService
     }
 
     /**
-     * Changes with the settings and with each blueprint sync, so neither has to
-     * wait for the cache to run out. Moves between containers and new jobs do.
+     * Changes with the settings, each blueprint sync and each delivery, so none
+     * has to wait for the cache to run out. Moves between containers and new jobs do.
      */
     private function cacheKey(int $corporationId, Collection $rules, ?array $divisions): string
     {
@@ -262,6 +262,7 @@ class LibraryStockService
         $state = [
             $synced->held,
             $synced->changed,
+            Hold::where('corporation_id', $corporationId)->where('kind', Hold::GONE)->orderBy('item_id')->pluck('item_id')->all(),
             $divisions,
             $rules->map(fn ($rule) => [
                 $rule->container_name,
@@ -485,6 +486,7 @@ class LibraryStockService
                     ->on('corporation_assets.corporation_id', '=', 'corporation_blueprints.corporation_id');
             })
             ->where('corporation_blueprints.corporation_id', $corporationId)
+            ->whereNotIn('corporation_blueprints.item_id', Hold::where('corporation_id', $corporationId)->where('kind', Hold::GONE)->select('item_id'))
             ->get([
                 'corporation_blueprints.item_id',
                 'corporation_blueprints.type_id',

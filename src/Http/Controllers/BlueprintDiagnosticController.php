@@ -453,6 +453,8 @@ class BlueprintDiagnosticController extends Controller
         $last = Cache::get(SyncRequests::LAST_RUN);
         $late = $last === null || $last < now()->subMinutes(45)->getTimestamp();
         $stale = Hold::where('kind', Hold::BASKET)->where('expires_at', '<', now()->subDays(2))->count();
+        $gone = Hold::where('kind', Hold::GONE)->count();
+        $stuck = Hold::where('kind', Hold::GONE)->where('updated_at', '<', now()->subDays(2))->count();
         $over = Hold::where('kind', Hold::REQUEST)->whereNotIn('order_id', Order::whereIn('stage', Order::OPEN)->select('id'))->count();
 
         $sections = ['Everywhere' => [
@@ -464,6 +466,12 @@ class BlueprintDiagnosticController extends Controller
             ),
             $this->check('Holds left over from old baskets', $stale === 0 ? 'ok' : 'warn', (string) $stale, $stale ? 'They no longer count, and the next check removes them.' : null),
             $this->check('Holds of requests that are over', $over === 0 ? 'ok' : 'warn', (string) $over, $over ? 'These copies are kept back for nobody.' : null),
+            $this->check(
+                'Delivered copies SeAT still lists',
+                $stuck === 0 ? 'ok' : 'warn',
+                (string) $gone,
+                $stuck ? 'Some for more than two days, so SeAT may not be syncing the corporation\'s blueprints. They stay off the shelf until it does.' : null
+            ),
         ]];
 
         $sections['Discord members'] = $this->memberChecks();

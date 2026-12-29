@@ -13,6 +13,9 @@ class Hold extends Model
     public const BASKET = 'basket';
     public const REQUEST = 'request';
 
+    /** Handed over, but SeAT's blueprint list still has it. */
+    public const GONE = 'gone';
+
     protected $table = 'blueprint_holds';
 
     protected $guarded = ['id'];
@@ -29,7 +32,7 @@ class Hold extends Model
 
     public function scopeCounting($query)
     {
-        return $query->where(fn ($hold) => $hold->where('kind', self::REQUEST)->orWhere('expires_at', '>', now()));
+        return $query->where(fn ($hold) => $hold->whereIn('kind', [self::REQUEST, self::GONE])->orWhere('expires_at', '>', now()));
     }
 
     public function scopeExpired($query)

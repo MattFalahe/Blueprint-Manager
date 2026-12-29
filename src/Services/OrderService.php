@@ -191,7 +191,7 @@ class OrderService
             $approved = $this->approveLines($order, $actor, null);
             $lines = $order->lines()->where('status', 'approved')->get();
             $lines->each->fulfill((int) $actor, $notes);
-            $this->holds->releaseOrder($order);
+            $this->holds->handOver($order);
             $order->update(['stage' => Order::DELIVERED, 'delivered_at' => now(), 'response_notes' => $notes ?? $order->response_notes]);
 
             return $lines;
