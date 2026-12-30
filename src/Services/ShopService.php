@@ -32,17 +32,18 @@ class ShopService
     }
 
     /**
-     * @param  array{id: int, name: string}  $character
+     * @param  array{kind: string, id: int, name: string}  $recipient  who the contract goes to
      * @param  array<int, array{type_id: int, me: int, te: int, runs: int, quantity: int}>  $lines
      * @param  bool  $member  whether they could order the same from the library
      */
-    public function send(Programme $programme, array $character, int $userId, bool $member, array $lines, ?int $destinationId, ?string $notes): Order
+    public function send(Programme $programme, array $recipient, int $userId, bool $member, array $lines, ?int $destinationId, ?string $notes): Order
     {
         if (!$programme->shopIsOpen()) {
             throw Refused::because('shop_closed');
         }
 
-        $this->makeRoom($programme, $character['id'], $userId);
+        $corporate = $recipient['kind'] === ContractRecipients::CORPORATION;
+        $this->makeRoom($programme, $corporate ? 'guest_corporation_id' : 'character_id', $recipient['id'], $userId);
 
         $page = $this->stock->page($programme);
         $types = array_column($page['types'], null, 'id');
@@ -52,14 +53,15 @@ class ShopService
             : ($places->firstWhere('id', $destinationId) ?? throw Refused::because('destination_gone'));
         $wanted = $this->together($lines);
 
-        $order = DB::transaction(function () use ($programme, $character, $userId, $member, $wanted, $types, $destination, $notes) {
+        $order = DB::transaction(function () use ($programme, $recipient, $corporate, $userId, $member, $wanted, $types, $destination, $notes) {
             $total = $hauling = (float) ($destination->fee ?? 0);
             $order = Order::create([
                 'programme_id' => $programme->id,
                 'corporation_id' => $programme->corporation_id,
                 'user_id' => $userId,
-                'character_id' => $character['id'],
-                'guest_name' => $userId === Order::GUEST ? $character['name'] : null,
+                'character_id' => $corporate ? null : $recipient['id'],
+                'guest_corporation_id' => $corporate ? $recipient['id'] : null,
+                'guest_name' => $userId === Order::GUEST ? $recipient['name'] : null,
                 'from_shop' => true,
                 'order_key' => $this->orders->newKey(),
                 'stage' => Order::SENT,
@@ -91,7 +93,9 @@ class ShopService
                 BlueprintRequest::create([
                     'order_id' => $order->id,
                     'corporation_id' => $programme->corporation_id,
-                    'character_id' => $character['id'],
+                    // Can't be empty, and EVE never gives a character and a
+                    // corporation the same id.
+                    'character_id' => $recipient['id'],
                     'blueprint_type_id' => $line['type_id'],
                     'quantity' => $line['quantity'],
                     'runs' => $line['runs'],
@@ -133,13 +137,13 @@ class ShopService
         return array_values($together);
     }
 
-    private function makeRoom(Programme $programme, int $characterId, int $userId): void
+    private function makeRoom(Programme $programme, string $column, int $recipientId, int $userId): void
     {
         $open = Order::where('programme_id', $programme->id)->where('from_shop', true)->whereIn('stage', Order::OPEN);
 
         // By account as well: a guest can type anyone's name, and that must not
         // use up the orders of the member it belongs to.
-        if ((clone $open)->where('character_id', $characterId)->where('user_id', $userId)->count() >= self::MOST_OPEN_EACH) {
+        if ((clone $open)->where($column, $recipientId)->where('user_id', $userId)->count() >= self::MOST_OPEN_EACH) {
             throw Refused::because('shop_too_many', ['max' => self::MOST_OPEN_EACH]);
         }
 

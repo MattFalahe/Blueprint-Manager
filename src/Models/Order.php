@@ -39,6 +39,7 @@ class Order extends Model
         'corporation_id' => 'integer',
         'user_id' => 'integer',
         'character_id' => 'integer',
+        'guest_corporation_id' => 'integer',
         'destination_id' => 'integer',
         'destination_location_id' => 'integer',
         'hauling_fee' => 'float',
@@ -68,7 +69,12 @@ class Order extends Model
         return $this->belongsTo(CharacterInfo::class, 'character_id', 'character_id');
     }
 
-    /** SeAT may never have heard of a guest's character. */
+    public function isGuest(): bool
+    {
+        return $this->user_id === self::GUEST;
+    }
+
+    /** SeAT may never have heard of who a guest orders for. */
     public function requester(): string
     {
         return $this->guest_name ?? $this->character->name ?? 'Unknown';

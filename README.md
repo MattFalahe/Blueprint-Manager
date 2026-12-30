@@ -34,7 +34,7 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Complete Workflow**: Pending → Approved → Rejected → Fulfilled states
 - **Request Management**: Approve, reject, and fulfill requests with notes
 - **Self-Service**: Users can delete their own pending/rejected requests
-- **Public Shop** (optional): A page where anyone can order the copies you pick, no SeAT account needed. Every order waits for a manager's approval
+- **Public Shop** (optional): A page where anyone can order the copies you pick, no SeAT account needed. The character or corporation they order for is checked with EVE, and every order waits for a manager's approval
 - **Request History**: Complete audit trail with filtering and search
 
 ### 🔔 Discord & Slack Notifications

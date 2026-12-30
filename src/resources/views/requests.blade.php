@@ -155,6 +155,15 @@ $(document).ready(function() {
         return value ? '<div><dt>' + esc(label) + '</dt><dd>' + value + '</dd></div>' : '';
     }
 
+    // A guest only typed a name, so a manager may want to see who that is.
+    function lookUp(guest) {
+        if (!guest) return '';
+        const kind = guest.corporate ? 'corporation' : 'character';
+        return [['zKillboard', 'https://zkillboard.com/' + kind + '/' + guest.id + '/'], ['EveWho', 'https://evewho.com/' + kind + '/' + guest.id]]
+            .concat(guest.corporate ? [['DOTLAN', 'https://evemaps.dotlan.net/corp/' + guest.id]] : [])
+            .map(([name, url]) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + name + '</a>').join(', ');
+    }
+
     function lineRow(row, line) {
         const details = [];
         if (line.me !== null) details.push('ME ' + line.me, 'TE ' + line.te);
@@ -191,7 +200,7 @@ $(document).ready(function() {
         if (!row.can.deliver) return '<div class="info-banner">' + esc(BP.fill(text.contract_from, { issuer: row.issuer, key: row.key })) + '</div>';
 
         return '<div class="contract-box"><strong>' + esc(BP.fill(text.contract_how, { issuer: row.issuer })) + '</strong>'
-            + field(text.contract_to, row.character, row.character)
+            + field(row.guest?.corporate ? text.contract_to_corporation : text.contract_to, row.character, row.character)
             + (row.total !== null ? field(text.contract_price, BP.isk(row.total), Math.round(row.total)) : '')
             + field(text.contract_key, row.key, row.key) + '</div>';
     }
@@ -210,6 +219,7 @@ $(document).ready(function() {
             + '<dl class="request-details">'
             + detail(text.sent, esc(BP.when(row.sent)))
             + detail(text.through, row.shop ? esc(text['shop_' + row.shop]) : '')
+            + detail(text.look_up, lookUp(row.guest))
             + detail(text.corporation, esc(row.corporation))
             + detail(row.pickup || !row.destination ? text.pickup_at : text.destination, row.priced ? esc(row.destination || text.pick_up) : '')
             + detail(text.key, row.key ? '<code>' + esc(row.key) + '</code>' : '')

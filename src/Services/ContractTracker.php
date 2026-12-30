@@ -145,11 +145,12 @@ class ContractTracker
     {
         $flags = [];
 
-        if (!in_array((int) $contract->assignee_id, $this->charactersOf($order), true)) {
+        $wanted = $order->guest_corporation_id ? [$order->guest_corporation_id] : $this->charactersOf($order);
+        if (!in_array((int) $contract->assignee_id, $wanted, true)) {
             $flags['wrong_recipient'] = [
                 'id' => (int) $contract->assignee_id,
                 'name' => DB::table('universe_names')->where('entity_id', $contract->assignee_id)->value('name'),
-            ];
+            ] + ($order->isGuest() ? ['wanted' => $order->guest_name] : []);
         }
 
         $items = $this->itemDifferences($order, (int) $contract->contract_id);

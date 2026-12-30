@@ -22,6 +22,22 @@ class DiscordNotificationService
     }
 
     /**
+     * A guest only typed a name, and whoever reads this has to see that it
+     * isn't a member. The link shows who it is.
+     */
+    private function requester(Order $order): string
+    {
+        if (!$order->isGuest()) {
+            return $order->requester() . ($order->from_shop ? ' (public shop)' : '');
+        }
+
+        $corporate = $order->guest_corporation_id !== null;
+        $link = 'https://zkillboard.com/' . ($corporate ? 'corporation/' . $order->guest_corporation_id : 'character/' . $order->character_id) . '/';
+
+        return '[' . $order->requester() . '](' . $link . ")\n" . ($corporate ? 'Corporation, ordered' : 'Ordered') . ' in the public shop without a SeAT account';
+    }
+
+    /**
      * One message for a whole request, however many blueprints are in it.
      *
      * @param  array{lines?: \Illuminate\Support\Collection, actor?: int|null, notes?: string|null}  $about
@@ -37,7 +53,7 @@ class DiscordNotificationService
 
             $fields = [
                 $this->blueprintsField($about['lines'] ?? $order->lines()->where('status', '<>', 'rejected')->get()),
-                $this->field('Requested by', $order->requester() . ($order->from_shop ? ' (public shop)' : ''), true),
+                $this->field('Requested by', $this->requester($order), true),
                 $this->field('Corporation', $order->corporation->name ?? 'Unknown', true),
                 $this->priceField($order),
             ];

@@ -2,7 +2,7 @@
 use Illuminate\Support\Facades\Route;
 
 // The public shop, open to anyone with the address. Limited, since nobody has
-// to sign in: an order asks EVE about a name, and an order's key can be guessed at.
+// to sign in: a name is looked up with EVE, and an order's key can be guessed at.
 Route::group([
     'namespace' => '\BlueprintManager\Http\Controllers',
     'middleware' => ['web', 'locale'],
@@ -12,6 +12,12 @@ Route::group([
         'as' => 'blueprint-manager.shop',
         'uses' => 'ShopController@show',
         'middleware' => 'throttle:60,1,bp-shop',
+    ]);
+
+    Route::post('/name', [
+        'as' => 'blueprint-manager.shop.name',
+        'uses' => 'ShopController@name',
+        'middleware' => ['throttle:20,1,bp-shop-name', 'throttle:200,60,bp-shop-names'],
     ]);
 
     Route::post('/order', [

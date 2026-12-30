@@ -72,6 +72,10 @@ class RequestPresenter
                 'character' => $order->requester(),
                 'shop' => $order->from_shop ? ($order->user_id === Order::GUEST ? 'guest' : 'member') : null,
                 'character_id' => $order->character_id,
+                'guest' => $order->isGuest() ? [
+                    'corporate' => $order->guest_corporation_id !== null,
+                    'id' => $order->guest_corporation_id ?? $order->character_id,
+                ] : null,
                 'stage' => $order->stage,
                 'lines' => $lines->values()->all(),
                 'priced' => $order->programme_id !== null || $order->total !== null,

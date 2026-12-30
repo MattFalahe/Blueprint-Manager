@@ -57,6 +57,8 @@ return [
         'response' => 'Response',
         'contract_how' => 'Contract the copies from :issuer:',
         'contract_to' => 'To',
+        'contract_to_corporation' => 'To the corporation',
+        'look_up' => 'Look them up',
         'contract_price' => 'Price',
         'contract_key' => 'Description',
         'contract_from' => 'The contract will come from :issuer, with :key in its description.',

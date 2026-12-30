@@ -31,8 +31,9 @@
             @endif
             @if($character === null)
             <label for="basketName">{{ $s('name') }}</label>
-            <input type="text" id="basketName" class="shop-input" minlength="3" maxlength="37" autocomplete="off" aria-describedby="basketNameHelp" required>
+            <input type="text" id="basketName" class="shop-input" minlength="3" maxlength="50" autocomplete="off" spellcheck="false" aria-describedby="basketNameHelp basketFound" required>
             <small class="shop-muted" id="basketNameHelp">{{ $s('name_help') }}</small>
+            <div class="shop-found" id="basketFound" role="status"></div>
             @else
             <p class="shop-who">
                 <img src="https://images.evetech.net/characters/{{ $character['id'] }}/portrait?size=64" alt="" width="32" height="32">
@@ -57,6 +58,6 @@
 <script>
 window.BlueprintShop = @json($script);
 </script>
-<script src="{{ asset('vendor/blueprint-manager/js/shop.js') }}?v=2"></script>
+<script src="{{ asset('vendor/blueprint-manager/js/shop.js') }}?v=3"></script>
 @endif
 @endsection

@@ -2,11 +2,12 @@
 
 namespace BlueprintManager\Http\Controllers;
 
+use BlueprintManager\Exceptions\Refused;
 use BlueprintManager\Models\Destination;
 use BlueprintManager\Models\Order;
 use BlueprintManager\Models\Programme;
 use BlueprintManager\Services\BlueprintAccessService;
-use BlueprintManager\Services\CharacterNames;
+use BlueprintManager\Services\ContractRecipients;
 use BlueprintManager\Services\ShopService;
 use BlueprintManager\Services\ShopStock;
 use Illuminate\Http\Request;
@@ -22,6 +23,9 @@ class ShopController extends Controller
     public function __construct(private ShopService $shop)
     {
     }
+
+    /** The longest corporation name EVE takes. */
+    private const NAME_RULES = 'required|string|min:3|max:50';
 
     public function show(string $slug, ShopStock $stock)
     {
@@ -44,6 +48,7 @@ class ShopController extends Controller
             'script' => [
                 'slug' => $programme->shop_slug,
                 'send' => route('blueprint-manager.shop.send', ['slug' => $programme->shop_slug], false),
+                'name' => route('blueprint-manager.shop.name', ['slug' => $programme->shop_slug], false),
                 'types' => $page['types'],
                 'places' => $places,
                 'known' => $character !== null,
@@ -54,13 +59,26 @@ class ShopController extends Controller
         ]);
     }
 
-    public function send(Request $request, string $slug, CharacterNames $names)
+    /** Who a name belongs to, asked while it's being typed. */
+    public function name(Request $request, string $slug, ContractRecipients $recipients)
+    {
+        if (!$this->programme($slug)->shopIsOpen()) {
+            throw Refused::because('shop_closed');
+        }
+
+        $asked = $request->validate(['name' => self::NAME_RULES]);
+
+        return response()->json(['success' => true, 'found' => $recipients->find($asked['name'])]);
+    }
+
+    public function send(Request $request, string $slug, ContractRecipients $recipients)
     {
         $programme = $this->programme($slug);
         [$character, $userId, $member] = $this->visitor($programme);
 
         $asked = $request->validate([
-            'name' => [$character === null ? 'required' : 'nullable', 'string', 'min:3', 'max:37'],
+            'name' => $character === null ? self::NAME_RULES : 'nullable',
+            'kind' => 'nullable|in:' . ContractRecipients::CHARACTER . ',' . ContractRecipients::CORPORATION,
             'destination_id' => 'nullable|integer',
             'notes' => 'nullable|string|max:500',
             'lines' => 'required|array|min:1|max:' . ShopService::MOST_LINES,
@@ -71,11 +89,14 @@ class ShopController extends Controller
             'lines.*.quantity' => 'required|integer|min:1|max:' . ShopService::MOST_COPIES,
         ]);
 
-        $character ??= $names->find($asked['name']);
+        // Checked again: the page can be told anything.
+        $recipient = $character === null
+            ? $recipients->pick($asked['name'], $asked['kind'] ?? null)
+            : ['kind' => ContractRecipients::CHARACTER] + $character;
 
         $order = $this->shop->send(
             $programme,
-            $character,
+            $recipient,
             $userId,
             $member,
             array_map(fn ($line) => array_map('intval', $line), $asked['lines']),
@@ -85,7 +106,7 @@ class ShopController extends Controller
 
         // Said once, right after ordering. The page itself never names anyone:
         // its address travels in a contract others can read.
-        $request->session()->flash('blueprint-shop-name', $character['name']);
+        $request->session()->flash('blueprint-shop-name', $recipient['name']);
 
         return response()->json([
             'success' => true,

@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }}</title>
-    <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/shop.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('vendor/blueprint-manager/css/shop.css') }}?v=3">
 </head>
 <body>
     <header class="shop-top">

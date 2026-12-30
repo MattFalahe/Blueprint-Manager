@@ -21,8 +21,9 @@ return [
         'shop_too_many' => 'This character already has :max open orders here. Wait until one is done.',
         'shop_busy' => 'There are a lot of orders waiting. Try again later.',
         'shop_copies_gone' => 'Not enough copies left: :blueprints. Reject those lines or wait until there are more.',
-        'no_such_character' => 'EVE doesn\'t know a character called ":name". Check the spelling.',
-        'name_unchecked' => 'EVE\'s servers can\'t confirm the name right now. Nothing was ordered, so try again in a few minutes.',
+        'nobody_called_that' => 'EVE doesn\'t know a character or corporation called ":name". Check the spelling.',
+        'name_twice' => 'A character and a corporation are both called ":name". Pick one.',
+        'name_unchecked' => 'The name can\'t be checked right now. Nothing was ordered, so try again in a few minutes.',
         'destination_gone' => 'That place was removed. Pick another one.',
         'no_such_place' => 'SeAT doesn\'t know that place. Search for it again.',
         'moved_on' => 'This request has moved on since you opened it. Refresh to see where it is.',
@@ -43,6 +44,7 @@ return [
 
     'short_line' => ':blueprint (:free of :wanted)',
     'flags' => [
+        'wrong_guest' => 'The contract goes to :name, the request is for :wanted.',
         'wrong_recipient' => 'The contract goes to :name, who isn\'t one of the requester\'s characters.',
         'items_differ' => ':name: :asked requested, :given in the contract.',
         'price_above' => 'The contract asks :asked ISK, the request was quoted :quoted ISK.',

@@ -16,7 +16,7 @@ class OrderFlags
         foreach ($flags as $flag => $about) {
             switch ($flag) {
                 case 'wrong_recipient':
-                    $lines[] = $say($flag, ['name' => $about['name'] ?? '#' . $about['id']]);
+                    $lines[] = $say(isset($about['wanted']) ? 'wrong_guest' : $flag, ['name' => $about['name'] ?? '#' . $about['id'], 'wanted' => $about['wanted'] ?? '']);
                     break;
                 case 'items_differ':
                     foreach ($about as $item) {

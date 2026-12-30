@@ -571,10 +571,11 @@ return [
         'shop_intro' => 'A page anyone with the address can open and order copies from, without a SeAT account. It\'s closed until you open it.',
         'shop' => [
             'Give it an address, pick the shelves or branches that are for sale, and switch on <strong>Open the shop</strong>. Visitors see only the free copies you picked, with your prices. Originals, shelf names and everything else stay private.',
-            'A visitor names the EVE character the contract should go to, and the name is checked with EVE. Someone signed in to SeAT orders as their main character.',
+            'A visitor types the exact name of the character or corporation the contract should go to. It\'s looked up while they type, in SeAT first, then with EVE, then on zKillboard if EVE doesn\'t answer, and they can\'t order until it\'s found. Someone signed in to SeAT orders as their main character.',
+            'Anyone can type any name, so a found name isn\'t proof of who ordered. Discord and the request say there\'s no SeAT account behind it, and link to who it is.',
             'A guest\'s order sets nothing aside until a manager approves it, so a stranger can\'t lock up your stock. The request says how many copies are still free. If too few are left, reject that line or wait.',
             'Approved orders work like any other request: make the contract with the order\'s key in its description. The guest follows it on a page of their own.',
-            'One character can have three open orders, and fifty guest orders can wait at once.',
+            'One character or corporation can have three open orders, and fifty guest orders can wait at once.',
             'Stopping a programme closes its shop too.',
         ],
         'price_title' => 'How a price is worked out',

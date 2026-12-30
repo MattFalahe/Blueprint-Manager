@@ -9,6 +9,7 @@
     const types = new Map(shop.types.map(type => [type.id, type]));
     const opened = new Set();
     let branch = '', shown = PAGE, basket = [], sending = false, atBasket = false;
+    let recipient = null, question = 0, soon = null;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, mark => '&#' + mark.charCodeAt(0) + ';');
     const fill = (line, values) => line.replace(/:(\w+)/g, (all, key) => key in values ? values[key] : all);
@@ -143,18 +144,86 @@
         $('basketPlace').addEventListener('change', total);
     }
 
+    const post = (url, body) => fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+        body: JSON.stringify(body)
+    });
+
+    // Only a name that was found can order.
+    function lock() {
+        $('basketSend').disabled = sending || (!shop.known && recipient === null);
+    }
+
+    function tell(line, bad) {
+        $('basketFound').innerHTML = line ? '<p' + (bad ? ' class="bad"' : '') + '>' + esc(line) + '</p>' : '';
+    }
+
+    function drawFound(found) {
+        const picture = one => 'https://images.evetech.net/' + (one.kind === 'corporation' ? 'corporations/' + one.id + '/logo' : 'characters/' + one.id + '/portrait') + '?size=64';
+        $('basketFound').innerHTML = (found.length > 1 ? '<p>' + esc(text.which) + '</p>' : '') + found.map((one, at) =>
+            '<label' + (one === recipient ? ' class="picked"' : '') + '>' + (found.length > 1 ? '<input type="radio" name="recipient" value="' + at + '"' + (one === recipient ? ' checked' : '') + '>' : '')
+            + '<img src="' + picture(one) + '" alt="" width="32" height="32"><span><strong>' + esc(one.name) + '</strong><small>' + esc(text[one.kind]) + '</small></span>'
+            + (one === recipient ? '<b class="tick" aria-hidden="true">&#10003;</b>' : '') + '</label>').join('');
+        $('basketFound').querySelectorAll('input').forEach(input => input.addEventListener('change', function () {
+            recipient = found[Number(this.value)];
+            drawFound(found);
+            $('basketFound').querySelector('input:checked').focus();
+            lock();
+        }));
+    }
+
+    async function lookUp() {
+        const name = $('basketName').value.trim(), mine = ++question;
+        if (name.length < 3) return tell('');
+        tell(text.checking);
+        let found = null, wrong = text.unchecked, again = true;
+        try {
+            const response = await post(shop.name, { name: name });
+            const answer = await response.json().catch(() => ({}));
+            if (response.ok) found = answer.found;
+            else if (response.status === 419) [wrong, again] = [text.expired, false];
+            else if (response.status === 422) [wrong, again] = [answer.errors ? Object.values(answer.errors)[0][0] : answer.message, false];
+        } catch (error) {
+            // Said below, and tried again.
+        }
+        // They typed on while this was being looked up.
+        if (mine !== question) return;
+        if (found === null) {
+            tell(wrong, true);
+            if (again) soon = setTimeout(lookUp, 20000);
+            return;
+        }
+        if (!found.length) return tell(text.nobody, true);
+        recipient = found.length === 1 ? found[0] : null;
+        drawFound(found);
+        lock();
+    }
+
+    if (!shop.known) {
+        $('basketName').addEventListener('input', () => {
+            clearTimeout(soon);
+            question++;
+            recipient = null;
+            tell('');
+            lock();
+            soon = setTimeout(lookUp, 600);
+        });
+        // A browser can fill it in again after a reload.
+        if ($('basketName').value.trim()) lookUp();
+    }
+    lock();
+
     $('basketForm').addEventListener('submit', async function (event) {
         event.preventDefault();
         if (sending) return;
-        const name = shop.known ? null : $('basketName').value.trim();
-        if (name === '') return say(text.need_name);
-        sending = $('basketSend').disabled = true;
+        if (!shop.known && recipient === null) return say(text.need_name);
+        sending = true;
+        lock();
         say('');
         try {
-            const response = await fetch(shop.send, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
-                body: JSON.stringify({ name: name, destination_id: Number($('basketPlace')?.value) || null, notes: $('basketNote').value.trim() || null, lines: basket })
+            const response = await post(shop.send, {
+                name: recipient?.name, kind: recipient?.kind, destination_id: Number($('basketPlace')?.value) || null, notes: $('basketNote').value.trim() || null, lines: basket
             });
             const answer = await response.json().catch(() => ({}));
             if (response.ok && answer.url) {
@@ -168,7 +237,8 @@
         } catch (error) {
             say(text.failed);
         }
-        sending = $('basketSend').disabled = false;
+        sending = false;
+        lock();
     });
 
     // On a phone the basket is below the blueprints. The way there is no use once it's in view.
