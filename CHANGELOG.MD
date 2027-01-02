@@ -42,7 +42,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Managers and viewers per programme.** Name an account or a SeAT role. They need nothing more than the View permission.
 - **A public shop.** Open a page where anyone can order the copies you pick, without a SeAT account. They name the character or corporation the contract goes to, which has to exist in EVE, and you approve every order before anything is set aside. Off until you open it, and originals are never shown. A guest's order never counts on a member's record in HR Manager, whatever name they type.
 - **All programmes in one list**, with their state, managers and requests. Stop one and it keeps its settings and history until you start it again. One that never had a request can be removed.
-- **Real places for pickup and delivery.** Search stations, structures and systems SeAT knows. Pickup is free, delivery can have a fee, and a contract made somewhere else is flagged on the request.
+- **Real places for pickup and delivery.** Search stations, structures and systems SeAT knows. A station is found by the name EVE shows (Jita IV - Moon 4) and by the one newer SeAT versions use (Jita 4 - Moon 4). Pickup is free, delivery can have a fee, and a contract made somewhere else is flagged on the request.
 - **A programme is optional.** Without one, requests work and copies are free.
 
 ### 📦 Stock

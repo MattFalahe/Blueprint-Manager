@@ -32,21 +32,32 @@ class Locations
             return [];
         }
 
-        $start = addcslashes($term, '\\%_') . '%';
         $found = [];
 
         foreach ([self::STRUCTURE, self::STATION, self::SYSTEM] as $type) {
             [$places, $id, $name] = $this->places($type);
 
-            $rows = $places->where($name, 'like', '%' . $start)
-                ->orderByRaw('CASE WHEN ' . $name . ' = ? THEN 0 WHEN ' . $name . ' LIKE ? THEN 1 ELSE 2 END', [$term, $start])
+            // Only stations have their planet's number in the name. Players
+            // name structures themselves, and those read the same everywhere.
+            $terms = $type === self::STATION ? PlaceNames::spellings($term) : [$term];
+            $starts = array_map(fn ($one) => addcslashes($one, '\\%_') . '%', $terms);
+            $is = implode(' OR ', array_fill(0, count($terms), $name . ' = ?'));
+            $begins = implode(' OR ', array_fill(0, count($terms), $name . ' LIKE ?'));
+
+            $rows = $places
+                ->where(function ($match) use ($name, $starts) {
+                    foreach ($starts as $start) {
+                        $match->orWhere($name, 'like', '%' . $start);
+                    }
+                })
+                ->orderByRaw('CASE WHEN ' . $is . ' THEN 0 WHEN ' . $begins . ' THEN 1 ELSE 2 END', array_merge($terms, $starts))
                 ->orderBy($name)
                 ->limit(self::EACH)
                 ->get([$id . ' as id', $name . ' as name']);
 
             foreach ($rows as $row) {
-                $at = mb_stripos($row->name, $term);
-                $found[] = ['type' => $type, 'id' => (int) $row->id, 'name' => $row->name, 'rank' => $at !== 0 ? 2 : (mb_strlen($row->name) === mb_strlen($term) ? 0 : 1)];
+                $ranks = array_map(fn ($one) => mb_stripos($row->name, $one) !== 0 ? 2 : (mb_strlen($row->name) === mb_strlen($one) ? 0 : 1), $terms);
+                $found[] = ['type' => $type, 'id' => (int) $row->id, 'name' => $row->name, 'rank' => min($ranks)];
             }
         }
 
