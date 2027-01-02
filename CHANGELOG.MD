@@ -5,11 +5,13 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
-## Version 3.0.0 (*in preparation*): From Shelf to Contract
+## Version 3.0.0 (*January 2027*): From Shelf to Contract
 
-**Backwards compatible.** 17 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
+**Backwards compatible.** 20 migrations, which only add tables and columns. They run by themselves when SeAT restarts. Container configurations, hangar divisions, library sharing, webhooks, permissions and requests from 2.0 are kept as they are.
 
 **Check your hangar divisions when you upgrade.** The divisions ticked in Settings used to matter only to Detect Containers. The library now shows every copy in them, to everyone who can see that library. If you never saved them, nothing new shows until you do. If you did, look over the ticked list.
+
+**Clear the saved pages after you update.** SeAT can keep showing its saved copy of an old page with the plugin's new scripts, and then buttons do nothing. Run `docker exec -it seat-docker-front-1 php artisan view:clear` once SeAT is back up.
 
 **Copies say free until you charge for them.** Without a programme, or with **Charge for copies** off, the library, the basket and the request say so. If your corporation sells copies, start a programme, add your prices and turn it on.
 
@@ -71,6 +73,9 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Handling requests has a short start of its own** under Getting Started.
 - **Search looks through all of Help**, not only the page that's open.
 - **Corrected what no longer matched the plugin**, like graphs and comparisons that Statistics doesn't have, and how to cancel a request.
+- **Plugins & Ecosystem.** Help lists every plugin Blueprint Manager works with, what each one adds, and whether this server has it.
+- **Container matching is described as it works.** Help and the README promised `*` wildcards and matching that ignores capitals. There were never either: use the Contains and Starts With match types.
+- **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
 
 ### 🔗 Manager Core
 
@@ -86,15 +91,8 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Dropdown lists open next to their box.** Once the webhook dialog or the new request dialog had scrolled, a role or blueprint list opened a long way from the box you clicked.
 - **The X closes Request History.** On the Statistics page it did nothing, and neither did the X on alerts there and on the requests page.
 - **Add Config from Detect Containers scrolls.** It opened while Detect Containers was still closing, so the page behind scrolled instead of the dialog, and on a small screen Save could end up out of reach.
-
 - **Stacked originals are all counted.** A stack of five unused BPOs counted as one.
 - **Detect Containers is readable on SeAT's default look.** Its list came up white on the dark dialog.
-
-### 📖 Help
-
-- **Plugins & Ecosystem.** Help lists every plugin Blueprint Manager works with, what each one adds, and whether this server has it.
-- **Container matching is described as it works.** Help and the README promised `*` wildcards and matching that ignores capitals. There were never either: use the Contains and Starts With match types.
-- **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
 
 ## Version 2.0.0 (*June 2026*): The Ecosystem Era
 

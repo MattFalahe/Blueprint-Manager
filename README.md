@@ -4,19 +4,21 @@
 [![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg?style=flat-square)](LICENSE)
 [![SeAT](https://img.shields.io/badge/SeAT-5.x-blue.svg?style=flat-square)](https://github.com/eveseat/seat)
 
-A comprehensive blueprint library and request management system for EVE Online corporations using SeAT. Organize your corporation's blueprints, manage member requests, track statistics, and receive Discord/Slack notifications for seamless blueprint distribution.
+A blueprint library and request desk for EVE Online corporations on SeAT. Show your members which copies you have, take their requests, follow the copy jobs and contracts, and hear about it on Discord or Slack.
 
-## What's New in v2.0.0: The Ecosystem Era
+## What's New in v3.0.0: From Shelf to Contract
 
-Blueprint Manager still runs perfectly on its own, but it now plugs into the wider plugin suite through **[Manager Core](https://github.com/MattFalahe/Manager-Core)**:
+Blueprint Manager now takes a copy from the shelf to the member who asked for it:
 
-- **Manager Core integration (optional, guarded).** Publishes the request lifecycle (`blueprint.request.created` / `.approved` / `.rejected` / `.fulfilled`) to the Manager Core EventBus, and exposes `blueprint.getCharacterStats` / `blueprint.getCorpSummary` through the PluginBridge. Every call is `class_exists`-guarded, so nothing changes when Manager Core is absent.
-- **HR Manager engagement.** With [HR Manager](https://github.com/MattFalahe/HR-Manager) installed, a member's blueprint requests (totals, fulfilled vs rejected, favourite types) surface on their HR profile plus a corp-wide engagement card.
-- **Main-character attribution.** Requests and management actions attribute to your SeAT main character, not whichever alt was linked most recently.
-- **Design-system refresh** to match the rest of the suite, plus a **Version Status** card in the help page that tells you when an update is available.
-- **Security & correctness hardening** (authorization scope, route gating, stored-XSS escaping, research activity-ID labels).
+- **A new library.** Browse your own shelves or EVE's blueprint tree, and see which copies are free right now.
+- **Baskets.** Ask for several blueprints at once, or press one button to add every component blueprint a ship needs. Copies are held while you choose.
+- **Copies made to order.** Nothing free? Ask for copies of an original the library shows, and see the longest it can take.
+- **Requests that follow the work.** Copy jobs and contracts are matched to the request, the contract is checked, and the request is marked delivered when it's accepted.
+- **Programmes.** Free copies or your own prices, managers and viewers, and real places for pickup and delivery.
+- **A public shop.** A page where anyone can order the copies you pick, without a SeAT account. Off until you open it.
+- **A Stock page** with minimums that can warn you on Discord.
 
-See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; standalone behaviour is unchanged.**
+See the [CHANGELOG](CHANGELOG.MD) for the full list. **Backwards compatible:** the 20 migrations only add tables and columns, and your settings, webhooks and requests are kept. Read [Updating from 2.0](#updating-from-20) before you update.
 
 ## Features
 
@@ -30,16 +32,17 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Real-Time Data**: Automatically syncs with SeAT's ESI updates
 
 ### 📝 Request System
-- **Simple Request Creation**: Members request blueprints with specified quantity and runs
-- **Complete Workflow**: Pending → Approved → Rejected → Fulfilled states
-- **Request Management**: Approve, reject, and fulfill requests with notes
-- **Self-Service**: Users can delete their own pending/rejected requests
+- **One Request for Several Blueprints**: Fill a basket and send it with one note and one place to collect it
+- **Complete Workflow**: Approved, copying, ready, contract made and delivered, with copy jobs and contracts matched by themselves
+- **Request Management**: Approve or reject a whole request, or single blueprints in it
+- **Self-Service**: Members can cancel their own request until its contract is out
 - **Public Shop** (optional): A page where anyone can order the copies you pick, no SeAT account needed. The character or corporation they order for is checked with EVE, and every order waits for a manager's approval
 - **Request History**: Complete audit trail with filtering and search
 
 ### 🔔 Discord & Slack Notifications
 - **Webhook Integration**: Rich embed notifications for request events
-- **Event Types**: New requests, approvals, rejections, and fulfillments
+- **Event Types**: New requests, approvals, rejections, deliveries, copies ready to contract, contracts that need a look, and stock running low
+- **Plugin Health**: Hear about it when something looks set up but won't work
 - **Per-Event Configuration**: Enable/disable notifications individually
 - **Requester Pings** (optional, with SeAT Connector): A webhook can mention whoever made the request, and SeAT Connector's Discord bot can tell them in private when it's approved, rejected, ready, in a contract or delivered
 - **Corporation Filtering**: Target notifications to specific corporations
@@ -67,18 +70,40 @@ See the [CHANGELOG](CHANGELOG.MD) for the full list. **No database migrations; s
 - **Admin**: Containers, sharing, webhooks and programmes
 - **Named on a programme**: Managers and viewers of a single programme only need View Blueprint Manager
 
+### 🔗 Works With Other Plugins (Optional)
+- **[Manager Core](https://github.com/MattFalahe/Manager-Core)**: Tells other plugins about requests being created, approved, rejected and delivered, and its Diagnostics and Watchdog keep an eye on Blueprint Manager
+- **[HR Manager](https://github.com/MattFalahe/HR-Manager)**, through Manager Core: A member's blueprint requests show on their HR profile, plus a card for the whole corporation
+- **SeAT Connector**: Requester pings and private messages on Discord
+
+Blueprint Manager works on its own without any of them.
+
 ## Installation
+
+On SeAT Docker, add `mattfalahe/blueprint-manager` to `SEAT_PLUGINS` in your `.env` file, then take SeAT down and up again. The tables, permissions and menu set themselves up.
+
+Without Docker:
 
 ```bash
 composer require mattfalahe/blueprint-manager
+php artisan vendor:publish --force --tag=public
 php artisan migrate
+php artisan db:seed --class=BlueprintManager\\Database\\Seeders\\ScheduleSeeder
+php artisan view:clear
 ```
 
-That's it! The plugin will automatically:
-- Create database tables
-- Register permissions
-- Set up navigation menu items
-- Begin tracking blueprints on next SeAT sync
+### Updating from 2.0
+
+1. Back up your database.
+2. Take SeAT down and up again. It installs the new version and runs the migrations.
+3. Clear the saved pages. SeAT can keep showing its saved copy of an old page with the plugin's new scripts, and then buttons do nothing:
+
+   ```bash
+   docker exec -it seat-docker-front-1 php artisan view:clear
+   ```
+
+   Without Docker, run `composer update mattfalahe/blueprint-manager` and then the four `php artisan` commands above.
+
+4. Look over the hangar divisions ticked in Settings. The library now shows every copy in them, to everyone who can see that library.
 
 ## Usage
 

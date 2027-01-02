@@ -21,7 +21,7 @@ return [
     'closed' => 'No orders are taken right now. Orders already sent carry on.',
     'back' => 'Back to the shop',
     'order_title' => 'Your order',
-    'order_for' => 'Thanks! The contract will be made to :name.',
+    'order_for' => 'Thanks! :name will get the contract.',
     'order_keep' => 'Keep this page\'s address. It\'s the only way back to your order.',
     'contract_ours' => 'You don\'t need to make a contract. We\'ll make one to you in game, just accept it.',
     'key' => 'Order key',
